@@ -2,6 +2,28 @@
 
 All notable changes to WordPress Plugin Requirements are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- `maintain` mode: roles, ownership, transfers, adoption, closure, reopening, alerts, support forums, search, security reports, and Block Directory listing.
+- `references/maintenance.md`: owner, committer, support rep, and contributor permissions; transfer steps for plugins under and over 10,000 users; the seven-step adoption process; closure and reopening rules; alert types; forum and review handling; search behavior; private security reporting; Block Checker workflow; maintenance cadence; contact and response targets.
+- Official WordPress.org MCP server coverage: setup, Validate Readme, Get Plugin Status, Submit Plugin, resources, reserved slugs, application-password rules, and the explicit-confirmation requirement before submitting.
+- Add-page details: login requirement, name-derived slug, `-2` suffix on conflicts, one slug change before review, display-name edits through the main file and readme, official organization accounts, the 1 to 10 day review window, and the four fast rejection reasons.
+- Readme field mapping: readme name fallback to the header, authors from the header plus `Contributors`, version from the PHP header, optional `Installation`, video placement, and `readme.txt` priority over `readme.md`.
+- SVN account details: WordPress.org username, case sensitivity, separate SVN password, access-forbidden retry, and a stronger warning against committing development files.
+- Localized asset behavior: full and partial locales, RTL fallback, and no duplicate English artwork.
+- Block Directory submission mechanics: Block Checker, block-only versus blocks plus features, and optional listing.
+- Audit and maintenance checklist items for roles, transfers, adoption, closure, security reports, previews, Block Checker, forum conduct, and release hygiene.
+- Eval cases for maintenance, transfer, adoption, closure, Block Directory, and the display-name conflict between the FAQ and the validator.
+
+### Changed
+
+- `review.md` now points ownership detail to `maintenance.md` and documents the Block Directory submission path and contact response targets.
+- `guidelines.md` now lists all checked handbook guides and explains that G1-G18 are review rules, not the whole directory rulebook.
+- The skill description, modes, hard stops, constraints, READMEs, and manifests now cover the post-approval lifecycle.
+- Version bumped to 0.3.0.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added

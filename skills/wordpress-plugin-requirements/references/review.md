@@ -43,6 +43,18 @@ The Block Directory is stricter than the Plugin Directory. A plugin that fails t
 - Server-side PHP is minimal; REST API is preferred.
 - No ads, dashboard notices, or promotional alerts.
 
+### Block Directory Submission
+
+A block-only plugin is listed in the main Plugin Directory first. The Block Directory listing is a separate, optional step.
+
+- Only a block-only plugin gains one-click installation from the Block Editor.
+- A plugin with blocks plus other features can be listed too, but there is no SEO or ranking benefit.
+- A committer runs the official Block Checker at https://wordpress.org/plugins/developers/block-plugin-validator/ and adds the plugin from that tool.
+- The same tool removes the plugin from the Block Directory at any time.
+- For a plugin with blocks plus other features, email `plugins@wordpress.org` and request the listing. The team reviews the plugin for current guidelines and security.
+- The plugin must work in the current WordPress version and have no known security issues.
+- A rejected block plugin can still be submitted to the main Plugin Directory, where the extra block rules do not apply.
+
 ## Automated Security Review
 
 Since June 2026, every release goes through a cooldown and automated security review before distribution through the WordPress.org update API.
@@ -77,6 +89,7 @@ Release Confirmation is an opt-in feature that protects against accidental relea
 The plugin page can show a Preview button that opens WordPress Playground.
 
 - Add `assets/blueprints/blueprint.json`.
+- If no blueprint exists, the plugin page offers a Test link with an auto-generated blueprint and a Download blueprint.json link. Test it, fix Playground bugs, download it, edit it, and commit it.
 - Test the preview as a committer first; the button is visible to committers when a valid blueprint exists.
 - Enable the public preview from the plugin Advanced screen.
 - A blueprint can set the landing page, PHP and WordPress versions, extensions, and setup steps.
@@ -101,7 +114,8 @@ Record the exact command and result in the `Security` section of the report. "Ch
 
 ## Review Lifecycle and Closure
 
-- Initial review: aim for 14 business days. There is no official average.
+- Contact: `plugins@wordpress.org`. Replies are targeted within 7 business days.
+- Initial review: aim for 14 business days. The Add page says 1 to 10 days. There is no official average.
 - The reviewer checks security, compatibility, guideline compliance, and presentation.
 - The fix list arrives by email; the subject starts with `[WordPress Plugin Directory] Review in Progress:`.
 - Replies to a review: aim for 10 business days.
@@ -136,10 +150,12 @@ Record the exact command and result in the `Security` section of the report. "Ch
 
 ## Ownership and Transfers
 
-- Committers and support representatives are managed from the plugin Advanced screen.
-- The owner can transfer a plugin from the Danger Zone.
-- Transfers above 10,000 users or for critical plugins require a written request to the Plugins team.
-- Abandoned plugins can be adopted after contacting the original developer and meeting current standards.
+See `maintenance.md` for roles, transfers, adoption, closure, alerts, forums, search, and security reports. The short version:
+
+- Committers and support representatives are managed from the plugin Advanced screen. Each person needs their own account.
+- The owner can transfer a plugin from the Danger Zone after adding the new owner as a committer.
+- Transfers above 10,000 users or for critical plugins require a written request from the current owner's email to the Plugins team.
+- Abandoned plugins can be adopted after contacting the original developer and meeting current standards. Old reviews and support history are inherited.
 - Unsolicited purchase offers are usually fraudulent. Vet any new owner against the guidelines.
 - A plugin owner is responsible for the conduct of coworkers and support staff.
 - If the owner is blocked or dies, the team may close the plugin, transfer it to the WordPress community, or allow a vetted adopter to take it over.

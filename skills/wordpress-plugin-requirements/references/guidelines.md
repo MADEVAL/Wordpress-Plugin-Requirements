@@ -8,16 +8,29 @@ Checked 2026-12-04. Re-check before every submission.
 
 ## Sources
 
+- [The WordPress.org Plugin Directory](https://developer.wordpress.org/plugins/wordpress-org/)
+- [Add your plugin](https://wordpress.org/plugins/developers/add/)
+- [Using the WordPress.org MCP Server](https://developer.wordpress.org/plugins/wordpress-org/using-the-mcp-server/)
 - [Detailed Plugin Guidelines](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/)
 - [Common Issues](https://developer.wordpress.org/plugins/wordpress-org/common-issues/)
 - [Plugin Developer FAQ](https://developer.wordpress.org/plugins/wordpress-org/plugin-developer-faq/)
+- [Planning, Submitting, and Maintaining Plugins](https://developer.wordpress.org/plugins/wordpress-org/planning-submitting-and-maintaining-plugins/)
 - [How your readme.txt works](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/)
 - [Readme validator](https://wordpress.org/plugins/developers/readme-validator/)
 - [How to use Subversion](https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/)
 - [Plugin assets](https://developer.wordpress.org/plugins/wordpress-org/plugin-assets/)
 - [Block specific plugin guidelines](https://developer.wordpress.org/plugins/wordpress-org/block-specific-plugin-guidelines/)
+- [Add Your Plugin to the Block Directory](https://developer.wordpress.org/plugins/wordpress-org/add-your-plugin-to-the-block-directory/)
 - [Automated security review](https://developer.wordpress.org/plugins/wordpress-org/automated-security-review/)
 - [Compliance disclaimers](https://developer.wordpress.org/plugins/wordpress-org/compliance-disclaimers/)
+- [Previews and Blueprints](https://developer.wordpress.org/plugins/wordpress-org/previews-and-blueprints/)
+- [Release Confirmation Emails](https://developer.wordpress.org/plugins/wordpress-org/release-confirmation-emails/)
+- [Special User Roles and Capabilities](https://developer.wordpress.org/plugins/wordpress-org/special-user-roles-capabilities/)
+- [Take Over an Existing Plugin](https://developer.wordpress.org/plugins/wordpress-org/take-over-an-existing-plugin/)
+- [Transferring Your Plugin to a New Owner](https://developer.wordpress.org/plugins/wordpress-org/transferring-your-plugin-to-a-new-owner/)
+- [Alerts and Warnings](https://developer.wordpress.org/plugins/wordpress-org/alerts-and-warnings/)
+- [Using the Forums](https://developer.wordpress.org/plugins/wordpress-org/using-the-forums/)
+- [Reporting Plugin Security Issues](https://developer.wordpress.org/plugins/wordpress-org/reporting-plugin-security-issues/)
 - [Plugin header requirements](https://developer.wordpress.org/plugins/plugin-basics/header-requirements/)
 - [Plugin best practices](https://developer.wordpress.org/plugins/plugin-basics/best-practices/)
 - [Uninstall methods](https://developer.wordpress.org/plugins/plugin-basics/uninstall-methods/)
@@ -119,6 +132,7 @@ The readme is the first artifact the reviewer reads and the one automated gate t
 - Declare the same license in the plugin header and the readme.
 - Include the license text or a `LICENSE` file.
 - No license means rejection.
+- The directory landing page says unspecified code is treated as GPLv2 or later, but the review team asks for an explicit license in the header and readme. Declare it.
 - Declare one license for your own code. Third-party components may carry other GPL-compatible licenses if they are attributed and documented.
 - Check every license against the GNU GPL-compatible list before the SVN upload.
 
@@ -289,3 +303,14 @@ The readme is the first artifact the reviewer reads and the one automated gate t
 - WordPress.org may patch a plugin without consent for public safety.
 - Plugin data, including reviews and code, may not be restored after removal.
 - Repeat violations can remove all of the author's plugins and ban the developer.
+
+## Other Directory Rules
+
+G1-G18 are the review guidelines. The directory also enforces operational rules that are not numbered guidelines:
+
+- Roles, ownership, transfers, adoption, closure, alerts, support forums, search, security reports, and the Block Directory listing are in `maintenance.md`.
+- Readme, header, slug, SVN, asset, and submission mechanics are in `submission.md`.
+- The official readme validator behavior is in `validator.md`.
+- Plugin Check, the block-specific rules, Release Confirmation, previews, and the automated security review are in `review.md`.
+
+These rules can change without notice. Re-check the sources before acting.

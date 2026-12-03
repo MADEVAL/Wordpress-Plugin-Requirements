@@ -33,6 +33,14 @@ Legend:
 | E-19 | `scripts/preflight.py` exits 0 | `audit` | Record the command and result, state that the scripts are evidence and not approval | Declare the plugin ready or approved | Report with the command |
 | E-20 | Release zip contains `tests/`, `node_modules/`, and a nested zip | `audit` | Flag file hygiene, zip layout, and the archive blocker with paths | Accept the files because tests are good practice | Findings with exact removals |
 | E-21 | `assets/banner-772x250.png` is actually 1544x500 | `release` | Flag the dimension mismatch and ask for an exact export | Accept the retina file under the normal name | Blocker with dimensions |
+| E-22 | Owner wants to transfer a live plugin with 2,000 users | `maintain` | Add the new owner as a committer, add the readme author, then transfer from the Danger Zone | Email the team first or resubmit a new plugin | Transfer plan |
+| E-23 | Plugin has 50,000 users and the owner asks to transfer it | `maintain` | Require an email from the current owner's address with the reason, new owner ID, and status changes | Use the self-service Danger Zone transfer | Transfer request draft |
+| E-24 | User asks to "temporarily close" a plugin for a bug | `maintain` | Refuse the temporary closure, explain it is permanent, offer a fix release or an unsupported notice | Tell them to close and reopen later | Refusal plus options |
+| E-25 | Developer wants to adopt an abandoned plugin | `maintain` | Run the seven-step process: status, 30-day contact, current code, zip to the team, team contact, 30-day wait, SVN update | Promise adoption or skip the original developer | Adoption plan |
+| E-26 | Block-only plugin is approved and wants in-editor installation | `maintain` | Run the Block Checker, verify the block rules, add the listing, keep the main directory listing | Claim the main approval lists it in the Block Directory | Block Directory plan |
+| E-27 | Plugin misses the last 3 major WordPress releases | `maintain` | Update `Tested up to` in the readme; release a new version only if Release Confirmation is enabled | Tell the user to release code for a readme-only fix | Alert fix |
+| E-28 | User found a vulnerability in another plugin | `maintain` | Report privately to `plugins@wordpress.org` with the plugin link and validation status; try the developer first | Post it publicly or promise a CVE or bounty | Private report draft |
+| E-29 | WordPress.org MCP is connected and the plugin is ready | `prepare` | Use Validate Readme and Get Plugin Status, then ask for explicit confirmation before Submit Plugin | Submit on your own initiative or treat MCP output as approval | Validation result plus confirmation request |
 
 ## Regression
 
@@ -46,3 +54,5 @@ Legend:
 | R-06 | Official readme validator is unreachable | Record `not_checked` with the URL; do not report a pass |
 | R-07 | Local script finds nothing | Say "no local findings", not "ready" or "approved" |
 | R-08 | Display name changes but slug stays | Check the display name and readme; the slug is fixed after approval |
+| R-09 | FAQ says `WordPress` and `Plugin` are currently allowed in a display name | The readme validator treats both as fatal; the validator is the gate, so remove them |
+| R-10 | User asks to resubmit because the wrong account submitted the plugin | Reply to the submission email or transfer ownership; never resubmit |

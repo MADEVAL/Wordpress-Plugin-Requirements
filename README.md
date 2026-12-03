@@ -1,6 +1,6 @@
 # WordPress Plugin Requirements
 
-[![Version](https://img.shields.io/badge/version-0.2.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
 
 \[ **English** | [Русский](README.ru.md) \]
 
@@ -8,7 +8,7 @@
 
 The WordPress.org Plugin Directory is a gate, not a formality. The reviewer reads the header, the readme, the zip contents, and the parts of the code that touch input, output, files, money, and external services. Most rejections come from rules that are public but rarely read.
 
-This skill is a structured review gate for an AI agent. **Skill class:** orchestrator - a routing file plus six on-demand references and a small Python preflight toolkit. It audits a release artifact against the 18 Detailed Plugin Guidelines, validates `readme.txt`, drafts the files a reviewer reads first, and plans an SVN release that survives the automated security review.
+This skill is a structured review gate for an AI agent. **Skill class:** orchestrator - a routing file plus seven on-demand references and a small Python preflight toolkit. It audits a release artifact against the 18 Detailed Plugin Guidelines, validates `readme.txt`, drafts the files a reviewer reads first, plans an SVN release that survives the automated security review, and covers the directory operations after approval: roles, ownership, transfers, adoption, closure, alerts, support, search, security reports, and the Block Directory.
 
 The rules are summarized from public WordPress.org documentation, checked on 2026-12-04.
 
@@ -19,6 +19,7 @@ The rules are summarized from public WordPress.org documentation, checked on 202
 | `audit` | A plugin, a release zip, or a repository | Findings report with a verdict |
 | `prepare` | A goal or a review email | Patch list, readme and header drafts |
 | `release` | A version and a release plan | SVN layout, tag and asset plan, pre-tag checklist |
+| `maintain` | A live plugin, an ownership or closure request, an alert, or a Block Directory goal | Maintenance plan with ownership, permission, and directory steps |
 
 Every finding carries a severity, a rule ID, a location, the observed evidence, and an exact fix.
 
@@ -41,6 +42,7 @@ The verdict is `READY`, `READY WITH FIXES`, or `NOT READY`. The skill never says
 - A display name with `WordPress` or `Plugin`, a readme over 10,000 bytes, or a tag readme that points at the wrong version.
 - Legal-compliance claims and unverifiable superlatives.
 - A release tag that ignores the Release Confirmation state.
+- Ownership, transfer, adoption, closure, forum, search, security-report, and Block Directory mistakes after approval.
 
 ## Preflight scripts
 
@@ -54,6 +56,8 @@ python scripts/svn_check.py path/to/svn-checkout --slug my-plugin
 ```
 
 They check the readme, headers, zip hygiene, static patterns, SVN layout, and image dimensions. They emit Markdown or JSON and use exit codes for CI. A clean run is evidence, not approval.
+
+If the official WordPress.org MCP server is connected, the skill can use Validate Readme and Get Plugin Status. It never runs Submit Plugin without explicit user confirmation. The MCP setup, tools, and limits are documented in `references/submission.md`.
 
 ## Install
 
@@ -94,6 +98,14 @@ Review this reviewer email, fix every item, and draft the reply.
 Plan the 1.3.0 release: version bump, readme, SVN tag, assets.
 ```
 
+```text
+The plugin owner left. Walk me through transferring ownership and updating the readme.
+```
+
+```text
+Adopt this abandoned plugin: check the process, the readme, copyright, and upgrade path.
+```
+
 The agent picks a mode, collects the artifact and the version data it needs, and returns the output contract:
 
 - Verdict
@@ -119,6 +131,7 @@ skills/wordpress-plugin-requirements/
     validator.md        official readme validator and parser behavior
     security.md         input, output, SQL, files, i18n, privacy
     review.md           admin rules, blocks, automated review, PCP
+    maintenance.md      roles, ownership, transfers, adoption, closure, alerts, forums, search
     audit.md            nine-step audit, claim rewrite, final checklist
   scripts/
     preflight.py        run the relevant checks in one pass

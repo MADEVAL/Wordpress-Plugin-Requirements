@@ -26,12 +26,59 @@ Everything the directory reads before it reads the code: the submission queue, t
 - No queue jumping unless security or legal urgency.
 - Fixing a review: reply to the thread, do not submit a duplicate plugin.
 
+## The Add Form
+
+The form is at https://wordpress.org/plugins/developers/add/ and requires a WordPress.org login.
+
+- Upload the plugin zip and a short overview of what it does.
+- The form accepts one plugin per review. Authors with more than one million active installs may submit up to 10.
+- The plugin is manually reviewed for common errors and for all guidelines.
+- The Add page says review takes 1 to 10 days and that the team attempts to review within 5 business days. The Developer FAQ aims for 14 business days for the initial review. Treat all of these as targets, not guarantees.
+- The slug is generated from `Plugin Name:` the same way WordPress generates post names. If the name already exists, the slug becomes `name-2`, `name-3`, and so on.
+- You can change the slug once after submission, before review begins. After approval the slug cannot change.
+- If the slug change link is gone but the plugin is not approved, reply to the review email or email `plugins@wordpress.org` with the correction.
+- The display name can be changed later by editing the main plugin file and the readme header.
+- The Add page wording "cannot be renamed" means the slug. The display name can change; the slug cannot.
+- If the display name uses a prohibited or trademarked term, the form rejects it. Do not try misspellings or punctuation tricks.
+- If the name already exists outside WordPress.org with a significant user base, the form fails. Email the team rather than forcing a conflicting slug.
+- You can update the plugin files from the submission page while the review is open.
+- If the wrong user ID submitted the plugin, reply to the submission email right away. Do not resubmit.
+- Official organization plugins must be submitted from the official organization account with a company email.
+
+## Official MCP Server
+
+WordPress.org provides an MCP server for AI clients such as Claude Desktop, Claude Code, Cursor, and VS Code. It is a workflow tool, not a replacement for manual review.
+
+Setup:
+
+- Requires a WordPress.org account, an MCP-compatible client, and Node.js 18 or later.
+- Quick setup: `npx -y @wporg/mcp`, then authorize the connection in the browser. The command creates an application password and configures supported clients.
+- Manual setup uses `@automattic/mcp-wordpress-remote@^0.2` with `WP_API_URL=https://wordpress.org/wp-json/mcp/wporg` and an application password.
+- Only one MCP application password exists per account. Authorizing again revokes the previous one.
+- Revoke access from Account & Security on profiles.wordpress.org.
+
+Tools:
+
+- **Validate Readme**: checks `readme.txt` or `readme.md` before submission.
+- **Get Plugin Status**: returns the review status and reviewer feedback for a submitted plugin.
+- **Submit Plugin**: submits a new plugin or updates a submission still under review. It does not update an approved plugin; approved updates go through SVN.
+
+Resources and prompts cover the guidelines, FAQ, readmes, headers, Plugin Check, reserved slugs, submission preparation, Plugin Check runs, and review feedback.
+
+Rules:
+
+- All guidelines apply in full. AI-assisted code gets no leniency.
+- The developer remains responsible for every line, license, and external call.
+- Review every AI change and run Plugin Check before submitting. AI can introduce vulnerabilities, license violations, and unnecessary external calls.
+- Do not submit without explicit user confirmation. Validating and drafting are safe; pressing submit is not.
+
 ## Plugin Name and Slug
 
 - The slug comes from `Plugin Name:` in the main file.
 - The slug is fixed after approval. The display name can change.
 - The display name may be changed later; the slug cannot.
 - A display name containing `WordPress` or `Plugin` is a fatal error in the official readme validator. Remove both terms.
+- The FAQ says the display name may currently use those terms, but the validator rejects them. The validator is the gate, so remove them anyway.
 - Slug: English letters and Arabic numbers only.
 - No version numbers in the slug.
 - No `WordPress` or `Plugin` in the slug except extreme cases.
@@ -44,6 +91,7 @@ Everything the directory reads before it reads the code: the submission queue, t
 - Official plugin names need proof of authorization from an official organization account with a company email.
 - Do not reserve names for future use.
 - Do not imply that the plugin is the official product of another company.
+- Check reserved slugs through the official MCP resource or the submission form. The form rejects reserved and trademarked terms before review.
 
 ## Plugin Headers
 
@@ -118,20 +166,32 @@ Rules:
 - `Stable tag`: must match `Version` in the main file. Numbers and periods only. Do not use `trunk`.
 - `Requires PHP`: minimum PHP version, numbers only.
 - `License` and `License URI`: same as the header. `License URI` is optional but strongly recommended for a rare license.
-- Short description: max 150 characters, no markup.
-- The readme uses a customized Markdown subset. Most Markdown works; keep formatting simple.
+- Short description: max 150 characters, no markup. A longer line is cut off.
+- The readme uses a customized Markdown subset. Most Markdown works; keep formatting simple. Links use `[text](https://example.com/)`.
 - Sections: `== Description ==`, `== Installation ==`, `== Frequently Asked Questions ==`, `== Screenshots ==`, `== Changelog ==`, `== Upgrade Notice ==`.
+- `== Installation ==` may be omitted when the plugin has no custom install or configuration steps.
 - Screenshot captions: one line per `screenshot-N` file.
 - Changelog: keep the current major release and one major version back. Move older entries to `changelog.txt`, which is not shown on the directory page.
 - Upgrade Notice: max 300 characters per version.
-- Videos: paste a YouTube or Vimeo URL on its own line. VideoPress uses the `wpvideo` shortcode.
+- Videos: paste a YouTube or Vimeo URL on its own line. VideoPress uses the `wpvideo` shortcode. Do not put a video as the last line of the FAQ; formatting can break.
 - Custom sections are allowed in moderation.
 - Keep the file under 10,000 bytes. A larger readme may fail to parse.
+- Ship `readme.txt`. A `readme.md` may render, but `readme.txt` has priority and the review can require it.
 - Validate at https://wordpress.org/plugins/developers/readme-validator/.
 - No spam, keyword stuffing, competitor tags, or undisclosed affiliate links.
 - Readme-only cosmetic changes do not require a version bump. Code changes do.
 - `Tested up to` can be updated without a release, unless Release Confirmation is enabled, in which case the tagged release is immutable.
 - If Release Confirmation is enabled, update `trunk` and create a new release for any readme change.
+
+The directory maps fields like this:
+
+- Authors: `Author:` from the plugin header plus `Contributors:` from the readme.
+- Version: `Version:` from the plugin header.
+- Plugin Name: `=== Name ===` from the readme, falling back to `Plugin Name:` from the header.
+- Plugin and author homepages: `Plugin URI:` and `Author URI:` from the header.
+- Tags: `Tags:` from the readme.
+- Last updated: the last SVN commit that changes the version.
+- Created: the first SVN commit.
 
 ### How The Directory Reads The Readme
 
@@ -215,11 +275,13 @@ Rules:
 - Do not commit zips, `.gitignore`, or anything not meant for users.
 - No SVN externals; they are not included in the zip.
 - `/branches/` is optional, no longer created by default, and unused by the directory.
-- A commit message is required for every check-in.
+- The SVN username is your WordPress.org username, not your email, and it is case-sensitive. You can set a separate SVN password in your profile settings.
+- A commit message is required for every check-in. "Update" and "cleanup" are not descriptive enough.
 - Every commit regenerates all plugin zips; batch changes.
 - Do not use SVN as daily version control.
 - Keep only the last one or two older releases in SVN.
 - Pushing code makes the plugin live immediately; there is no off switch except closing it.
+- Never commit zips, `.gitignore`, development tools, or vendor folders that are not part of the runtime.
 - Release Confirmation, when enabled, requires a committer to confirm the tag in the Release Management dashboard before distribution. A confirmed tag is immutable, including its readme.
 - Committers must receive email directly; shared inboxes and ticket systems break release confirmation.
 
@@ -239,6 +301,8 @@ svn cp trunk tags/1.2.3
 svn ci -m "Release 1.2.3: [summary of the change]"
 ```
 
+If the commit fails with `Access forbidden` and you know you have commit access, retry with `--username` and `--password`. Check the capitalization of the username first.
+
 ## Plugin Assets
 
 All assets live in the top-level SVN `/assets/`, not `trunk/assets` or `tags/1.0/assets`.
@@ -252,6 +316,7 @@ Banners:
 - Max 4 MB.
 - Exact dimensions. Do not rename to fake sizes.
 - Design for RTL languages. A localized or RTL image overrides the English one; do not duplicate English artwork without changes.
+- A locale may be full (`es_ES`) or partial (`es`). If no locale image exists, the `rtl` image is used for RTL languages.
 - If a retina image exists, the 772x250 image must exist too.
 
 Icons:

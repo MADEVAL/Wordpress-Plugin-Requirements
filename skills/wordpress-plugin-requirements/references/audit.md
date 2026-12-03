@@ -23,7 +23,8 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - i18n, prefixes, direct access, PHP and WordPress minimums;
    - display name for `WordPress` and `Plugin`; the readme validator treats both as fatal;
    - `readme.txt` size, `Stable tag`, tag readme, and `Requires at least`/`Requires PHP` in the PHP header;
-   - Release Confirmation state and whether tagged readmes are immutable.
+   - Release Confirmation state and whether tagged readmes are immutable;
+   - if the plugin is already live: owner, committers, support reps, active alerts, Block Directory listing, and any transfer or adoption state.
 4. **Trace external calls.**
    - search for `wp_remote_`, `curl_`, `fsockopen`, `file_get_contents` with URLs, update checkers, licensing SDKs, analytics, telemetry, iframes, and CDNs;
    - for each call list endpoint, data fields, trigger, opt-in or default, retention, terms, privacy policy, processor role, and subprocessors.
@@ -45,6 +46,8 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - `WP_DEBUG` with no notices;
    - Plugin Check "Plugin repo" category;
    - the official readme validator on the final readme;
+   - the public preview blueprint in WordPress Playground, if previews are enabled;
+   - the Block Checker result, if the plugin is block-only and intended for the Block Directory;
    - `scripts/readme_check.py`, `scripts/plugin_scan.py`, and `scripts/svn_check.py` as evidence, not a verdict.
 9. **Report.**
    - `BLOCKER` = rejection or closure risk;
@@ -52,6 +55,19 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - `NOTE` = polish or claim risk;
    - each finding: file and line, observed behavior, rule, exact fix;
    - do not call source text a runtime proof; run the code or Plugin Check.
+
+## The Four Fast Rejections
+
+The Add page names the most common reasons a plugin is not approved:
+
+1. Unescaped output.
+2. Unsanitized input.
+3. Form data processed without a nonce.
+4. Non-compliance with the guidelines.
+
+If the code falls into any of these, the plugin will not be approved. Fix these first. Everything else is secondary.
+
+The same page points to the Security chapter of the Plugin Handbook and says the review cannot be expedited by asking. Queue jumping is only for security or legal urgency.
 
 ## Legal Claim Rewrite
 
@@ -114,6 +130,7 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 - [ ] `Requires at least` and `Requires PHP` are in the PHP header.
 - [ ] `Version`, `Stable tag`, and the SVN tag match.
 - [ ] Release Confirmation state is known; tagged readmes are treated as immutable when enabled.
+- [ ] The four fast rejections are closed: output escaped, input sanitized, nonces on form data, and guidelines met.
 - [ ] All input is sanitized and validated; all output is escaped.
 - [ ] Nonces and capability checks are present on every privileged action.
 - [ ] SQL is prepared; table names are allowlisted.
@@ -135,7 +152,10 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 - [ ] The bundled scripts were run and their findings were resolved or justified.
 - [ ] Block plugin: `block.json`, a valid namespace, independence, no admin UX, no payment, no promo notices.
 - [ ] A style-only extension of another block is not submitted as a Block Plugin.
+- [ ] Block-only plugin intended for the Block Directory: Block Checker passed, and the listing is added or planned.
 - [ ] The WordPress.org contact email works; no auto-replies or ticket routing.
 - [ ] Official organization plugins use an official account and company email.
+- [ ] Owner, committers, and support reps each use an individual account; inactive access is removed.
+- [ ] Public preview: `assets/blueprints/blueprint.json` is valid and tested, and the plugin works without the preview.
 - [ ] The developer accepts that closure is permanent and plugin data may not be restored.
 - [ ] Final manual read of the readme as a hostile reviewer: every claim provable, every service disclosed, every price clear.

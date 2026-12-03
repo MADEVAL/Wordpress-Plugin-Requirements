@@ -44,6 +44,7 @@ REQUIRED_ROOT_FILES = [
     ".claude-plugin/marketplace.json",
     ".cursor-plugin/plugin.json",
     "skills/{}/agents/openai.yaml".format(SKILL_NAME),
+    "skills/{}/references/maintenance.md".format(SKILL_NAME),
     "skills/{}/scripts/README.md".format(SKILL_NAME),
     "skills/{}/scripts/preflight.py".format(SKILL_NAME),
     "evals/cases.md",
