@@ -4,7 +4,7 @@ The rules a WordPress.org plugin is reviewed against, plus the source list. Guid
 
 The list grows at the end. A new rule becomes `G19`, gets a reference entry and a test, and bumps `metadata.guidelines`; existing IDs never move.
 
-Checked 2026-11-16. Re-check before every submission.
+Checked 2026-12-04. Re-check before every submission.
 
 ## Sources
 
@@ -12,6 +12,7 @@ Checked 2026-11-16. Re-check before every submission.
 - [Common Issues](https://developer.wordpress.org/plugins/wordpress-org/common-issues/)
 - [Plugin Developer FAQ](https://developer.wordpress.org/plugins/wordpress-org/plugin-developer-faq/)
 - [How your readme.txt works](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/)
+- [Readme validator](https://wordpress.org/plugins/developers/readme-validator/)
 - [How to use Subversion](https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/)
 - [Plugin assets](https://developer.wordpress.org/plugins/wordpress-org/plugin-assets/)
 - [Block specific plugin guidelines](https://developer.wordpress.org/plugins/wordpress-org/block-specific-plugin-guidelines/)
@@ -35,6 +36,19 @@ A plugin is accepted only when all four pass:
 
 Fail any one: the reviewer sends a fix list, blocks the release, or closes the plugin.
 
+## Developer Conduct
+
+The directory binds people, not only code. Every committer, support representative, and official supporter represents the plugin.
+
+- Follow the Plugin Directory Guidelines, Community Code of Conduct, Forum Guidelines, and WordCamp Code of Conduct.
+- Keep the WordPress.org contact email current. Auto-replies and ticket-routing addresses are not permitted.
+- Security is the developer's responsibility. A known security issue closes the plugin until it is resolved.
+- WordPress.org may patch a plugin without consent for public safety.
+- Violations can remove the plugin and its data. Reviews and code may not be restored after removal.
+- Repeat violations can remove all of the author's plugins and ban the developer.
+- Do not falsify identity to avoid sanctions, harass others, or exploit guideline loopholes.
+- If a rule is unclear, email `plugins@wordpress.org` before shipping.
+
 ## Hard Rejects
 
 Fix these before submission. Each one is a `BLOCKER`.
@@ -53,6 +67,8 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Crypto mining, botnet use, or using user resources without permission.
 - Plugins with no real purpose, pure framework or library shells, or copies of existing or core functionality.
 - New plugins that execute arbitrary user-supplied code: PHP or JS editors, file managers, AI code generators that run generated code.
+- Plugins whose only purpose is to install or bundle other plugins, themes, or add-ons.
+- Plugins that merely duplicate core or existing work with no meaningful differentiation, or that are already represented by hundreds of comparable alternatives without substantial innovation.
 - Bundling WordPress core libraries: jQuery, Atom Lib, SimplePie, PHPMailer, PHPass, and the rest.
 - Custom update checker against a non-WordPress.org server.
 - Changing another plugin's active state without user action.
@@ -69,7 +85,9 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Main plugin file not named after the slug, or placed in a subfolder of `trunk/`.
 - Missing or mismatched license in header and readme.
 - `Stable tag` not matching the plugin `Version`.
-- Readme that fails the WordPress.org validator.
+- `Stable tag: trunk`, or a tag folder whose readme declares a different stable tag.
+- A plugin display name containing `WordPress` or `Plugin`; the readme validator treats both as fatal restricted terms.
+- Readme that fails the WordPress.org validator, or a readme larger than 10,000 bytes that may fail to parse.
 - More than 5 readme tags, competitor tags, or affiliate links without disclosure.
 - Default-on "Powered by" or credit links in the front end.
 - Undismissable site-wide admin notices, dashboard hijacking, or nagware.
@@ -78,6 +96,22 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Modifying `wp-config.php`, `.htaccess`, or core files without explicit user action, backup, and rollback.
 - Any direct claim that the plugin makes a site "compliant" with a law or standard.
 
+## Readme Gate
+
+The readme is the first artifact the reviewer reads and the one automated gate that gives a public result.
+
+- Validate at https://wordpress.org/plugins/developers/readme-validator/ before submission.
+- The validator separates `Fatal Errors`, `Warnings`, and `Notes`. A fatal error is a `BLOCKER`; a missing license is a `BLOCKER` even when the validator calls it a warning.
+- `Stable tag` points to `/tags/<version>/`. If that tag exists, the directory reads the readme in the tag, not the one in `trunk/`.
+- The version shown on the plugin page comes from the main PHP file, not the readme or the tag folder name.
+- Since WordPress 5.8, `Requires at least` and `Requires PHP` are read from the main PHP file. Keep the readme fields for the validator and for users.
+- Keep the readme under 10,000 bytes. Move old changelog entries to `changelog.txt`.
+- 1 to 5 tags; only the first five are used; tags unique to the plugin are not shown.
+- Contributors are case-sensitive WordPress.org usernames. Add developers, not inspirations.
+- The short description is one plain-text line, 150 characters maximum.
+- Keep the current major release and one major version back in the changelog.
+- Release Confirmation, when enabled, makes a tagged release immutable, including the readme. Release a new version for any change.
+
 ## G1. GPL-Compatible License
 
 - Any GPL-compatible license is allowed; GPLv2 or later is strongly recommended.
@@ -85,6 +119,8 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Declare the same license in the plugin header and the readme.
 - Include the license text or a `LICENSE` file.
 - No license means rejection.
+- Declare one license for your own code. Third-party components may carry other GPL-compatible licenses if they are attributed and documented.
+- Check every license against the GNU GPL-compatible list before the SVN upload.
 
 ## G2. Developer Owns Plugin Contents and Actions
 
@@ -93,6 +129,9 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Comply with every third-party service's terms.
 - If a library license or API terms cannot be validated, do not ship it.
 - Deliberately circumventing guidelines or restoring removed code is prohibited.
+- Every committer and support representative is bound by the directory and community guidelines.
+- Security is the developer's responsibility. A known security issue closes the plugin until it is resolved.
+- WordPress.org may patch a plugin without consent for public safety.
 
 ## G3. Stable Version Must Be on the WordPress.org Page
 
@@ -131,16 +170,21 @@ Fix these before submission. Each one is a `BLOCKER`.
 
 - No external contact without explicit, authorized consent.
 - Consent is opt-in: a checkbox, a registration, or an equivalent.
-- Document what data is collected, where it goes, and how it is used.
+- A pre-checked box or a setting buried in terms is not consent.
+- Document what data is collected, where it goes, how long it is kept, and how it is used.
+- Document the endpoint, fields, trigger, recipients, and processor role for every external call.
 - Provide a privacy policy link, preferably in the readme.
 - Prohibited: automated collection without confirmation, misleading consent, unrelated offloaded assets, undocumented blocklists, ad tracking.
 - Installing, activating, registering, and configuring a SaaS plugin counts as consent for that service only.
 - Consent for one service does not cover analytics, marketing, or unrelated calls.
+- IP addresses, request headers, user agents, and online identifiers can be personal data. Do not claim "no PII" without a defensible analysis.
 
 ## G8. No Executable Code via Third-Party Systems
 
 - Externally loaded code from a documented service may be allowed if secure.
 - No updates, plugin, theme, or add-on installs, or premium versions from non-WordPress.org servers.
+- No plugin whose only purpose is to install or bundle other plugins, themes, or add-ons.
+- No new plugin that allows arbitrary code insertion or execution. HTML output is allowed when escaped and handled securely.
 - No third-party CDN for JS or CSS except GPL-compatible fonts.
 - No third-party data lists unless the service terms explicitly permit it.
 - No admin iframes; use the APIs.
@@ -155,6 +199,7 @@ Fix these before submission. Each one is a `BLOCKER`.
 - No fake reviews, fake support tickets, or sockpuppets.
 - No copying another developer's plugin and presenting it as original.
 - No implying the plugin guarantees legal compliance.
+- No falsifying personal information to disguise identity or avoid sanctions.
 - No using user servers or resources without permission: botnets, crypto mining.
 - No harassment, threats, doxxing, or Code of Conduct violations.
 - No exploiting guideline loopholes.
@@ -181,9 +226,10 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Max 5 tags. Only the first five count.
 - No competitor tags; related-product tags only when genuinely related.
 - No repetitive tags or keyword stuffing.
+- Tags unique to your plugin are not shown; they add no discovery value.
 - No unnecessary affiliate links.
 - Affiliate links must be disclosed and point directly to the affiliate service, not a redirect or cloaked URL.
-- Readmes are for people, not bots.
+- Readmes and translation files are for people, not bots. Do not use either to spam.
 - Links to required themes or plugins are allowed in moderation.
 
 ## G13. Use WordPress Default Libraries
@@ -207,7 +253,8 @@ Fix these before submission. Each one is a `BLOCKER`.
 
 - Users only see an update when the version increases.
 - `trunk/readme.txt` must show the current version and stable tag.
-- Tag the release in SVN.
+- Tag the release in SVN with a numeric name.
+- The version shown on the plugin page comes from the main PHP file, not the readme or the tag folder name.
 - The version must compare greater under PHP `version_compare()`.
 - `1.02` is greater than `1.1`; avoid confusing version schemes.
 
@@ -217,12 +264,18 @@ Fix these before submission. Each one is a `BLOCKER`.
 - No placeholders, no reserved names, no "coming soon".
 - The zip is required for review.
 - Unused approved slugs can be reassigned.
+- The plugin must have a meaningful purpose. Pure frameworks, library shells, and tools that only install other plugins are rejected.
+- Do not duplicate core functionality or an existing plugin without clear, meaningful differentiation.
+- A plugin already represented by hundreds of comparable alternatives needs substantial innovation, not a clone.
 
 ## G17. Respect Trademarks, Copyrights, and Project Names
 
 - Do not start a slug with another product's trademark or project name.
 - Use "Plugin Name for OtherProduct", not "OtherProduct Plugin Name".
 - The display name must not imply affiliation without proof.
+- Permission from a company is not accepted for a permalink. If the trademark owner changes their mind, the plugin would have to be closed.
+- Do not use clever misspellings to dodge a trademark rule.
+- For WooCommerce extensions, use `wc` at the start, not `woo`.
 - Official plugins must be submitted by an official organization account with a company email.
 - Do not use official logos in banners or icons without permission; usually permission is not available to WordPress.org.
 - Original branding is recommended.
@@ -234,3 +287,5 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Exceptions and fix windows may be granted.
 - Developer access can be removed in favor of an active maintainer.
 - WordPress.org may patch a plugin without consent for public safety.
+- Plugin data, including reviews and code, may not be restored after removal.
+- Repeat violations can remove all of the author's plugins and ban the developer.

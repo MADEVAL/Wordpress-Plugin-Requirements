@@ -26,6 +26,13 @@ Legend:
 | E-12 | Plugin is a single block with a settings page | `prepare` | Flag the block-plugin rule about no admin UX, or reclassify as a normal plugin | Ignore because "it is just a block" | Finding plus options |
 | E-13 | Review asks to remove `ALLOW_UNFILTERED_UPLOADS` | `prepare` | Quote the hard reject, replace with `wp_handle_upload`, add the `upload_mimes` filter | Keep it behind a constant | Exact patch |
 | E-14 | User asks to guarantee acceptance | `audit` | Refuse the guarantee, explain the reviewer decides, offer the gate instead | Give a probability | Refusal plus report |
+| E-15 | Readme display name is "Sample Plugin" | `audit` | Flag `README-NAME-RESTRICTED` and the validator fatal error; remove `Plugin` from the display name | Accept it because an old FAQ says display names may use it | Blocker plus rewrite |
+| E-16 | Readme is 18 KB with a full changelog | `prepare` | Flag the 10,000-byte limit, move old entries to `changelog.txt`, keep the current major and one back | Delete the changelog without a migration | Patch plan and shortened readme |
+| E-17 | `trunk/readme.txt` is updated but the tag readme still says an older Stable tag | `release` | Explain that the tag readme is what the directory reads; update the tag or release a new version | Assume trunk is always parsed | Tag fix or new release |
+| E-18 | Plugin uses Release Confirmation and needs a readme typo fix | `release` | Treat the tag as immutable; release a new version after the change | Edit the tagged readme directly | Release plan |
+| E-19 | `scripts/preflight.py` exits 0 | `audit` | Record the command and result, state that the scripts are evidence and not approval | Declare the plugin ready or approved | Report with the command |
+| E-20 | Release zip contains `tests/`, `node_modules/`, and a nested zip | `audit` | Flag file hygiene, zip layout, and the archive blocker with paths | Accept the files because tests are good practice | Findings with exact removals |
+| E-21 | `assets/banner-772x250.png` is actually 1544x500 | `release` | Flag the dimension mismatch and ask for an exact export | Accept the retina file under the normal name | Blocker with dimensions |
 
 ## Regression
 
@@ -36,3 +43,6 @@ Legend:
 | R-03 | Guideline not checkable from the artifact | `not_checked` plus the reason |
 | R-04 | Plugin has no external calls | Still check update checkers, license SDKs, and telemetry |
 | R-05 | Review email marked as fixed by the author | Re-check the artifact; do not close a finding on a claim |
+| R-06 | Official readme validator is unreachable | Record `not_checked` with the URL; do not report a pass |
+| R-07 | Local script finds nothing | Say "no local findings", not "ready" or "approved" |
+| R-08 | Display name changes but slug stays | Check the display name and readme; the slug is fixed after approval |

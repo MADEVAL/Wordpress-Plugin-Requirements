@@ -1,6 +1,6 @@
 # Security, Compatibility, i18n, Privacy
 
-The code-level requirements: what the reviewer and the automated scan look for, what must be escaped, prefixed, translated, and disclosed. Checked 2026-11-16.
+The code-level requirements: what the reviewer and the automated scan look for, what must be escaped, prefixed, translated, and disclosed. Checked 2026-12-04.
 
 ## Input
 
@@ -23,6 +23,7 @@ if (
 ```
 
 - `filter_var` and `filter_input` must use a sanitizing filter; an empty filter means no sanitization.
+- Do not use an escaping function as a sanitizer. Escaping functions are filterable and are meant for output.
 - Capability checks are separate from nonces. `is_admin()` is not authentication.
 - Use `current_user_can()` for every privileged action.
 - AJAX handlers: check nonce and capability, or deliberately support unauthenticated flows with a documented contract.
@@ -34,6 +35,7 @@ if (
 - `esc_html` is for text inside tags. It is not an HTML sanitizer.
 - `wp_kses_post` for trusted post HTML; `wp_kses` with an explicit allowlist for custom HTML.
 - `esc_url_raw` is a sanitizer for storage and redirects, not an output escaper. Use `esc_url` on output.
+- Sanitizing functions are not output escapers. Sanitize first, then escape at output.
 - `__()` and `_e()` do not escape. Use `esc_html__`, `esc_attr__`, `esc_html_e`, `esc_attr_e`, or wrap with an escaper.
 - `_ex()` does not escape. Use `_x()` plus an escaper.
 - `wp_json_encode` instead of raw `json_encode` when outputting JSON.
@@ -44,7 +46,16 @@ if (
 
 - Use `$wpdb->prepare()` for every dynamic query.
 - Never interpolate user input into SQL.
-- For `IN (...)` lists, build one placeholder per value.
+- For `IN (...)` lists, build one placeholder per value:
+
+```php
+$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+$sql = $wpdb->prepare(
+    "SELECT * FROM {$wpdb->prefix}my_table WHERE id IN ( $placeholders )",
+    $ids
+);
+```
+
 - Use `$wpdb->insert`, `$wpdb->update`, `$wpdb->delete` where possible.
 - Validate table and column names against an allowlist; placeholders cannot bind identifiers.
 - Do not suppress database errors with `@`.
@@ -58,6 +69,9 @@ if (
 - Validate file type, size, extension, and permissions.
 - Use `WP_Filesystem` for user-facing file writes where applicable.
 - Generated runtime files are an exception only when documented, path-confined, and integrity-checked.
+- Do not offload images, JavaScript, or CSS to your own server or a third-party CDN. Include them locally.
+- Fonts from a GPL-compatible font CDN are the narrow exception.
+- Do not use an iframe to embed help docs; link to the docs or ship them with the plugin.
 - Guard executable PHP files:
 
 ```php
@@ -66,6 +80,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ```
 
+- The guard matters for files with code outside class or function definitions. A file that only declares a class or functions may not need it, but the main file and any file that runs code should have it.
 - `uninstall.php` must guard with `WP_UNINSTALL_PLUGIN`.
 - Deactivation cleans temp and cache and flushes permalinks; uninstall removes options, tables, and personal data.
 
@@ -78,18 +93,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 - No `query_posts()`; use `WP_Query`.
 - No `parse_str()` without the second argument.
 - No `eval`, `base64_decode` of executable payloads, or dynamic include from user input.
+- No `unserialize()` on untrusted data; prefer JSON and explicit validation.
+- No `extract()`; it creates hard-to-review variable scope.
+- No `md5()` or `sha1()` for passwords or security tokens.
+- No shell execution: `system`, `exec`, `shell_exec`, `passthru`, `popen`, `proc_open`.
+- No `header( 'Location: ...' )`; use `wp_safe_redirect()`.
+- Prefer WordPress cookie and session APIs over `setcookie()` and `session_start()`.
 - No remote code loading, no `iframe` for admin screens.
 - Use `wp_safe_redirect()` for redirects.
 - Use `wp_rand()` for random values, not `rand()` or `mt_rand()`.
 - Use `$wpdb->prefix` and WordPress table APIs; no hardcoded table names.
 - Do not write to the plugin directory at runtime; use uploads or the database.
 - Do not log personal data. If logging, anonymize and document retention.
+- Remove `var_dump()`, `print_r()`, and debug output from production code.
 
 ## Compatibility and Code Quality
 
-- Prefix everything global with a unique 4-5+ letter prefix.
+- Prefix everything global with a unique 4-5+ letter prefix. Five is better.
+- Choose a prefix unique to the plugin, not a common English word.
 - Prefix functions, classes, interfaces, traits, namespaces, global variables, options, transients, and defines.
 - Do not use `__`, `wp_`, `WordPress`, or `_` as prefixes.
+- For a WooCommerce extension, do not use `Woo` or `WooCommerce` as your prefix; choose your own.
 - Do not wrap every own function in `function_exists()` as a collision strategy. Reserve it for shared libraries.
 - Use a namespace or class to reduce collisions.
 - The main file is named after the slug.
@@ -138,6 +162,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 - Document refusals to erase and the reason.
 - Document cookies, local storage, telemetry, pixels, iframes, and third-party SDKs.
 - Document what is logged, who can access it, and the retention period.
+- Use `wp_privacy_anonymize_data()` when a log needs to keep a record without personal data.
 - Check REST API exposure and required capabilities.
 - Remove personal data on uninstall and when related users or posts are deleted.
 - An external service readme section must state:

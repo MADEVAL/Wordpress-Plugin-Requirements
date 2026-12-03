@@ -1,6 +1,6 @@
 # Audit
 
-The procedure for an existing plugin, the legal-claim rewrite rules, and the final pre-submit checklist. Checked 2026-11-16.
+The procedure for an existing plugin, the legal-claim rewrite rules, and the final pre-submit checklist. Checked 2026-12-04.
 
 ## Nine-Step Audit
 
@@ -20,7 +20,10 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
 3. **Check the static surface.**
    - headers, readme, license, assets, SVN layout;
    - all 18 guidelines and the Common Issues list;
-   - i18n, prefixes, direct access, PHP and WordPress minimums.
+   - i18n, prefixes, direct access, PHP and WordPress minimums;
+   - display name for `WordPress` and `Plugin`; the readme validator treats both as fatal;
+   - `readme.txt` size, `Stable tag`, tag readme, and `Requires at least`/`Requires PHP` in the PHP header;
+   - Release Confirmation state and whether tagged readmes are immutable.
 4. **Trace external calls.**
    - search for `wp_remote_`, `curl_`, `fsockopen`, `file_get_contents` with URLs, update checkers, licensing SDKs, analytics, telemetry, iframes, and CDNs;
    - for each call list endpoint, data fields, trigger, opt-in or default, retention, terms, privacy policy, processor role, and subprocessors.
@@ -40,7 +43,9 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - multisite and single site;
    - minimum and maximum PHP and WordPress versions;
    - `WP_DEBUG` with no notices;
-   - Plugin Check "Plugin repo" category.
+   - Plugin Check "Plugin repo" category;
+   - the official readme validator on the final readme;
+   - `scripts/readme_check.py`, `scripts/plugin_scan.py`, and `scripts/svn_check.py` as evidence, not a verdict.
 9. **Report.**
    - `BLOCKER` = rejection or closure risk;
    - `FIX` = the reviewer will ask;
@@ -60,6 +65,10 @@ Why "GDPR/CCPA compliant" fails:
 - "No PII" is factually wrong when IP addresses, headers, User-Agent, or online identifiers are processed. GDPR Art. 4(1) and Recital 30 cover online identifiers; CJEU Breyer C-582/14 treats IP addresses as personal data for a site operator. CCPA includes IP addresses and unique identifiers in personal information.
 - "No visitor data leaves your server" is false if any cloud API, threat feed, telemetry, or external service receives a request. Technical parameters are still data.
 - "CCPA compliant - no data sale" is a site-wide guarantee. The plugin can only speak for its own code.
+- A compliance claim in the display name, banner, screenshot, or plugin description is still a claim. Change all of them, not only the readme.
+- A service can describe its own compliance, but the claim must be scoped to the service and linked to dated proof. "The gateway service handles PCI compliance for purchases made through it" is not "the plugin is PCI compliant".
+- "100% XHTML" or "fully accessible" is not a legal claim, but it is still an absolute claim that is hard to prove. Say "updated for better XHTML compliance" or describe the specific measures.
+- A third-party library's compliance claim does not transfer to the plugin unless you repeat it in your own materials.
 
 Safe pattern:
 
@@ -80,6 +89,8 @@ Generic privacy wording:
 
 Do not say "no data leaves the server" when any external call can carry data. Do not say "automatic" when the trigger is not a deliberate user action; state the trigger or add consent.
 
+Enforcement: WordPress.org warns first, then may close the plugin after about 60 days if the claim is not fixed. If a plugin is closed for another issue, the readme must be brought into line before it is reopened.
+
 Run Plugin Check on the release zip before submission. A clean source tree is not evidence; only a current run counts.
 
 ## Final Pre-Submit Checklist
@@ -93,10 +104,16 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 - [ ] No unverifiable claims and no legal-compliance claims.
 - [ ] No third-party update checker, CDN assets, admin iframes, or remote code.
 - [ ] No default-on credits, undismissable notices, or dashboard hijacking.
-- [ ] The readme has max 5 tags, a valid stable tag, an honest `Tested up to`, and no spam.
-- [ ] `readme.txt` exists, validates, and matches the plugin header.
+- [ ] The display name does not contain `WordPress` or `Plugin`, and the slug does not start with a trademark.
+- [ ] The plugin has a meaningful purpose and does not clone core or an existing plugin without differentiation.
+- [ ] No arbitrary code insertion or execution feature; HTML output is escaped and handled safely.
+- [ ] The readme has max 5 tags, a numeric stable tag, an honest `Tested up to`, and no spam.
+- [ ] The readme is under 10,000 bytes and passes the official validator.
+- [ ] `readme.txt` exists in the root, `trunk/`, and the tag, with matching `Stable tag`.
 - [ ] The headers are complete; the main file matches the slug; the text domain matches the slug.
+- [ ] `Requires at least` and `Requires PHP` are in the PHP header.
 - [ ] `Version`, `Stable tag`, and the SVN tag match.
+- [ ] Release Confirmation state is known; tagged readmes are treated as immutable when enabled.
 - [ ] All input is sanitized and validated; all output is escaped.
 - [ ] Nonces and capability checks are present on every privileged action.
 - [ ] SQL is prepared; table names are allowlisted.
@@ -104,7 +121,7 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 - [ ] `ABSPATH` guard on executable PHP files; `uninstall.php` is guarded.
 - [ ] No HEREDOC or NOWDOC, short tags, or global `ini_set`, timezone, or `error_reporting`.
 - [ ] The HTTP API is used; scripts and styles are enqueued.
-- [ ] Prefixes are unique and 4-5+ letters; no core prefixes.
+- [ ] Prefixes are unique and 4-5+ letters; no core or Woo prefixes.
 - [ ] No bundled core libraries; third-party libraries are stable and maintained.
 - [ ] Minified source is available in the plugin or through a readme link.
 - [ ] i18n strings are literal, the text domain is correct, placeholders and translator comments are used.
@@ -112,6 +129,13 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 - [ ] `composer.json` is included.
 - [ ] The release zip is under 10 MB and installs cleanly.
 - [ ] SVN: the main file is in `trunk/`, tags are numeric, assets are top-level, the tag is created from trunk.
+- [ ] Banner and icon dimensions are exact; screenshots are lowercase and match the captions.
+- [ ] The preview blueprint is valid and tested if a public preview is enabled.
 - [ ] Plugin Check "Plugin repo" category passes; warnings are justified.
+- [ ] The bundled scripts were run and their findings were resolved or justified.
 - [ ] Block plugin: `block.json`, a valid namespace, independence, no admin UX, no payment, no promo notices.
+- [ ] A style-only extension of another block is not submitted as a Block Plugin.
+- [ ] The WordPress.org contact email works; no auto-replies or ticket routing.
+- [ ] Official organization plugins use an official account and company email.
+- [ ] The developer accepts that closure is permanent and plugin data may not be restored.
 - [ ] Final manual read of the readme as a hostile reviewer: every claim provable, every service disclosed, every price clear.

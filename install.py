@@ -30,6 +30,7 @@ PAYLOAD = [
     "SKILL.md",
     "agents",
     "references",
+    "scripts",
 ]
 IGNORE = shutil.ignore_patterns(
     "__pycache__",

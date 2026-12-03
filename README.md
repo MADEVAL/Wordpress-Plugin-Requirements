@@ -1,6 +1,6 @@
 # WordPress Plugin Requirements
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue)](CHANGELOG.md)
 
 \[ **English** | [Русский](README.ru.md) \]
 
@@ -8,9 +8,9 @@
 
 The WordPress.org Plugin Directory is a gate, not a formality. The reviewer reads the header, the readme, the zip contents, and the parts of the code that touch input, output, files, money, and external services. Most rejections come from rules that are public but rarely read.
 
-This skill is a structured review gate for an AI agent. **Skill class:** orchestrator - a routing file plus five on-demand references. It audits a release artifact against the 18 Detailed Plugin Guidelines, drafts the files a reviewer reads first, and plans an SVN release that survives the automated security review.
+This skill is a structured review gate for an AI agent. **Skill class:** orchestrator - a routing file plus six on-demand references and a small Python preflight toolkit. It audits a release artifact against the 18 Detailed Plugin Guidelines, validates `readme.txt`, drafts the files a reviewer reads first, and plans an SVN release that survives the automated security review.
 
-The rules are summarized from public WordPress.org documentation, checked on 2026-11-16.
+The rules are summarized from public WordPress.org documentation, checked on 2026-12-04.
 
 ## What it does
 
@@ -38,7 +38,22 @@ The verdict is `READY`, `READY WITH FIXES`, or `NOT READY`. The skill never says
 - Bundled core libraries, unmaintained vendor code, minified assets with no source.
 - Missing `ABSPATH` guards, unprepared SQL, unescaped output, missing nonces.
 - README, header, slug, version, and SVN mismatches.
+- A display name with `WordPress` or `Plugin`, a readme over 10,000 bytes, or a tag readme that points at the wrong version.
 - Legal-compliance claims and unverifiable superlatives.
+- A release tag that ignores the Release Confirmation state.
+
+## Preflight scripts
+
+The package includes `scripts/`, Python 3.9+ and standard library only:
+
+```bash
+python scripts/preflight.py path/to/plugin --slug my-plugin --prefix myplg
+python scripts/readme_check.py readme.txt --plugin-header my-plugin.php --online
+python scripts/plugin_scan.py path/to/plugin.zip --slug my-plugin
+python scripts/svn_check.py path/to/svn-checkout --slug my-plugin
+```
+
+They check the readme, headers, zip hygiene, static patterns, SVN layout, and image dimensions. They emit Markdown or JSON and use exit codes for CI. A clean run is evidence, not approval.
 
 ## Install
 
@@ -63,7 +78,7 @@ python install.py --check
 python install.py --target project --dry-run
 ```
 
-The installer copies the payload (`SKILL.md`, `agents/`, `references/`) and `LICENSE`. Tests, evals, and docs stay in the repository.
+The installer copies the payload (`SKILL.md`, `agents/`, `references/`, `scripts/`) and `LICENSE`. Tests, evals, and docs stay in the repository.
 
 ## Usage
 
@@ -101,11 +116,19 @@ skills/wordpress-plugin-requirements/
   references/
     guidelines.md       hard rejects and G1-G18
     submission.md       headers, readme.txt, SVN, assets
+    validator.md        official readme validator and parser behavior
     security.md         input, output, SQL, files, i18n, privacy
     review.md           admin rules, blocks, automated review, PCP
     audit.md            nine-step audit, claim rewrite, final checklist
+  scripts/
+    preflight.py        run the relevant checks in one pass
+    readme_check.py     local readme rules and official validator
+    plugin_scan.py      headers, zip hygiene, static patterns
+    svn_check.py        trunk, tags, assets, image dimensions
+    _common.py          shared parser and report helpers
 tests/
   validate_skill.py     structural validator
+  test_scripts.py       script behavior tests
   fixtures/bad-skill/   negative fixture
 evals/cases.md          expected behavior per scenario
 ```
@@ -123,7 +146,7 @@ Or, on Windows:
 ./run_tests.ps1
 ```
 
-The validator checks the frontmatter, required sections, guideline count, version sync across the readme, changelog, and plugin manifests, relative links, and text style (UTF-8 without BOM, LF, final newline, hyphen only). A deliberately broken fixture must fail. CI runs the same checks on Python 3.12.
+The validator checks the frontmatter, required sections, guideline count, script syntax, version sync across the readme, changelog, and plugin manifests, relative links, and text style (UTF-8 without BOM, LF, final newline, hyphen only). A deliberately broken fixture must fail. The script tests cover readme findings, zip scanning, SVN asset dimensions, and validator parsing. CI runs the same checks on Python 3.12.
 
 ## Scope and disclaimer
 

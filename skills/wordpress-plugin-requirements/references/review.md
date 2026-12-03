@@ -1,6 +1,6 @@
 # Review
 
-What happens around the code: admin behavior, monetization, block plugins, the automated security review, Plugin Check, and the review lifecycle. Checked 2026-11-16.
+What happens around the code: admin behavior, monetization, block plugins, the automated security review, Plugin Check, and the review lifecycle. Checked 2026-12-04.
 
 ## Admin, Monetization, and User Experience
 
@@ -22,6 +22,8 @@ What happens around the code: admin behavior, monetization, block plugins, the a
 ## Block Plugin Extra Rules
 
 Only for plugins that exist solely to distribute a block. Plugins with blocks plus other features are normal plugins.
+
+The Block Directory is stricter than the Plugin Directory. A plugin that fails the extra block rules may still be submitted to the main Plugin Directory, but a block-only plugin must meet both sets of rules.
 
 - Must also follow all plugin guidelines.
 - A Block Plugin is a single independent top-level block plus minimal supporting code.
@@ -45,15 +47,40 @@ Only for plugins that exist solely to distribute a block. Plugins with blocks pl
 
 Since June 2026, every release goes through a cooldown and automated security review before distribution through the WordPress.org update API.
 
-- AI models plus Jetpack Scan analyze each release.
+- AI models plus Jetpack Scan analyze each release during the cooldown.
 - Findings are scored. A high score blocks distribution.
-- A block is version-specific; it is not a plugin closure.
-- Previously released versions remain available.
-- All committers get an email with the score, summary, file, and line.
+- Below the threshold: no email and no action; the release is distributed normally.
+- At or above the threshold: all committers get an email with the score, summary, file, and line.
+- A block is version-specific; it is not a plugin closure. The plugin page stays up and older versions remain available.
+- The block stays beyond the cooldown until a later release resolves it.
 - Fix the findings and release a new version. The new version is reviewed again.
 - False positive: reply to the email with an explanation. Publishing a fix is usually faster.
 - A blocked version cannot be unblocked without a new release unless the finding is proven incorrect on appeal.
 - A high score means risk, not proven malicious intent.
+
+## Release Confirmation
+
+Release Confirmation is an opt-in feature that protects against accidental releases.
+
+- Tag the release in SVN as usual.
+- Confirm the release in the Release Management dashboard.
+- Access is limited to committers; each action uses a tokenized email link.
+- When a new version is tagged, committers get an email and a banner on the plugin page.
+- A release must use tags; trunk is not supported for releases.
+- Update `Stable tag` in `trunk/readme.txt`.
+- A confirmed tag is immutable, including the readme and `Tested up to`.
+- Committers must receive email directly; shared inboxes and ticket systems are not permitted.
+- Single confirmation is the default. Multiple approvers can be requested from the Plugins team.
+
+## Previews and Blueprints
+
+The plugin page can show a Preview button that opens WordPress Playground.
+
+- Add `assets/blueprints/blueprint.json`.
+- Test the preview as a committer first; the button is visible to committers when a valid blueprint exists.
+- Enable the public preview from the plugin Advanced screen.
+- A blueprint can set the landing page, PHP and WordPress versions, extensions, and setup steps.
+- The plugin must still work without the preview. The blueprint is not part of the installable plugin.
 
 ## Plugin Check (PCP)
 
@@ -74,25 +101,56 @@ Record the exact command and result in the `Security` section of the report. "Ch
 
 ## Review Lifecycle and Closure
 
-- Initial review: aim for 14 business days.
+- Initial review: aim for 14 business days. There is no official average.
 - The reviewer checks security, compatibility, guideline compliance, and presentation.
 - The fix list arrives by email; the subject starts with `[WordPress Plugin Directory] Review in Progress:`.
+- Replies to a review: aim for 10 business days.
 - Reply to the thread with fixes. Do not resubmit unless rejected after 3 months.
-- The review can stay open while progress is visible.
-- Rejection after 3 months is administrative, not a permanent ban.
+- The review can stay open while progress is visible. It is rejected after 3 months to keep the queue moving.
+- After a 3-month rejection, fix the issues and resubmit, even after a long gap.
+- After any other rejection, reply to the email. Do not resubmit.
+- One plugin per review at a time. Authors with more than one million active installs may submit up to 10.
+- No queue jumping unless the issue is security or legal urgency.
+- Wrong owner: ask the team to transfer. Do not resubmit.
 - Plugin closure reasons: author request, guideline violation, license or trademark violation, merged into core, security issue.
-- Closed plugins show a public notice; after 60 days the reason is shown.
-- A closed plugin can be reopened after fixes.
+- Closed plugins show a public notice; after 60 days the broad reason is shown.
+- A closed plugin can be reopened after fixes, but it must pass a current standards and security review.
+- Temporary closure is not permitted. If the plugin is broken, fix it or update the readme to state that it is unsupported.
+- Closing a plugin with more than 10,000 users requires emailing the Plugins team.
+- The SVN repository remains accessible after closure so others can fork it under the GPL.
 - An out-of-date warning appears when the plugin has not been tested with the last 3 major WordPress releases.
-- Fix `Tested up to` in the readme without a new plugin version.
+- Fix `Tested up to` in the readme without a new plugin version, unless Release Confirmation is enabled.
 - Plugins can be removed or patched by WordPress.org for public safety.
+- Plugin data, including reviews and code, may not be restored after removal.
+- Repeat violations can remove all of the author's plugins and ban the developer.
+- A final warning lists every problem. Resolve all of them, stop new violations, and monitor coworkers; another violation can end access to the directory.
+
+## Alerts and Warnings
+
+- A plugin approved with no code pushed shows a pending notice only to the owner.
+- A closed plugin shows a public notice, then the broad reason after 60 days.
+- An out-of-date warning appears after the plugin misses the last 3 major WordPress releases.
+- The warning is cleared by updating `Tested up to`, not by releasing code.
+- Directory changes usually appear within minutes, but allow up to 6 hours for caches.
+- New plugins may take 6 to 14 days to appear in search.
+
+## Ownership and Transfers
+
+- Committers and support representatives are managed from the plugin Advanced screen.
+- The owner can transfer a plugin from the Danger Zone.
+- Transfers above 10,000 users or for critical plugins require a written request to the Plugins team.
+- Abandoned plugins can be adopted after contacting the original developer and meeting current standards.
+- Unsolicited purchase offers are usually fraudulent. Vet any new owner against the guidelines.
+- A plugin owner is responsible for the conduct of coworkers and support staff.
+- If the owner is blocked or dies, the team may close the plugin, transfer it to the WordPress community, or allow a vetted adopter to take it over.
 
 ## Responding to a Review Email
 
 1. Read every item as a finding, including the polite ones.
 2. Group by artifact: code, readme, header, assets, SVN.
 3. Fix the code first, wording second.
-4. Re-run Plugin Check on the new zip.
-5. Reply in the same thread with: what changed, where, and the new version.
-6. Never argue a rule; state the fix or ask one focused question.
-7. Do not resubmit a duplicate plugin.
+4. Re-run Plugin Check and the official readme validator on the new zip.
+5. Confirm the release tag, and the Release Confirmation if enabled.
+6. Reply in the same thread with: what changed, where, and the new version.
+7. Never argue a rule; state the fix or ask one focused question.
+8. Do not resubmit a duplicate plugin.

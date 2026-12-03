@@ -2,7 +2,7 @@
   "name": "wordpress-plugin-requirements",
   "displayName": "WordPress Plugin Requirements",
   "description": "Audit WordPress plugins against the WordPress.org Plugin Directory requirements and prepare them for submission.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Yevhen Leonidov",
     "url": "https://github.com/MADEVAL"

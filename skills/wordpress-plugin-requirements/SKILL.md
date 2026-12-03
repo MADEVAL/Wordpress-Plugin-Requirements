@@ -1,11 +1,11 @@
 ---
 name: wordpress-plugin-requirements
-description: "Audits WordPress plugins against the WordPress.org Plugin Directory requirements and prepares them for submission. Use when preparing a plugin for WordPress.org, checking whether an existing plugin would pass review, writing plugin headers or readme.txt, planning an SVN release and assets, or fixing a review email. Do NOT use for Theme Directory rules, general plugin development and debugging, WordPress security incident response (use wordpress-security-ops), performance or SEO work, or legal advice; hand code fixes to a development workflow and legal questions to a qualified lawyer."
+description: "Audits WordPress plugins against the WordPress.org Plugin Directory requirements and prepares them for submission. Use when preparing a plugin for WordPress.org, checking whether an existing plugin would pass review, writing plugin headers or readme.txt, validating readme.txt, planning an SVN release and assets, or fixing a review email. Do NOT use for Theme Directory rules, general plugin development and debugging, WordPress security incident response (use wordpress-security-ops), performance or SEO work, or legal advice; hand code fixes to a development workflow and legal questions to a qualified lawyer."
 license: MIT
-compatibility: "Plain Markdown, no runtime dependencies. Optional: WP-CLI with Plugin Check for a live audit, and Subversion for a release."
+compatibility: "Plain Markdown plus optional Python 3.9+ scripts with no third-party dependencies. Optional: WP-CLI with Plugin Check for a live audit, and Subversion for a release."
 metadata:
   author: Yevhen Leonidov
-  version: "0.1.0"
+  version: "0.2.0"
   languages: [en, ru]
   modes: 3
   guidelines: 18
@@ -20,11 +20,12 @@ This skill is a gate. It audits a plugin against the requirements, prepares the 
 
 The skill is not legal advice and cannot promise approval. WordPress.org may change the rules, reject a plugin for a reason that is not listed, or patch a plugin for public safety.
 
-Core sources, checked 2026-11-16:
+Core sources, checked 2026-12-04:
 
 - [Detailed Plugin Guidelines](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/)
 - [Common Issues](https://developer.wordpress.org/plugins/wordpress-org/common-issues/)
 - [How your readme.txt works](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/)
+- [Readme validator](https://wordpress.org/plugins/developers/readme-validator/)
 - [How to use Subversion](https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/)
 - [Automated security review](https://developer.wordpress.org/plugins/wordpress-org/automated-security-review/)
 - [Compliance disclaimers](https://developer.wordpress.org/plugins/wordpress-org/compliance-disclaimers/)
@@ -70,7 +71,7 @@ Audit the release artifact, not the source tree. A clean repository is not evide
 2. **Run the nine-step audit** in `references/audit.md`: map, zip inspection, static surface, external calls, personal data, money and locks, privileged actions, runtime checks, report.
 3. **Check every guideline.** Walk G1-G18 in `references/guidelines.md`. A skipped guideline is `not_checked`, never "passes".
 4. **Trace claims.** Every number, "compliant", "secure", "fastest", or "no data leaves the server" is a finding until it is provable. Use the rewrite rules in `references/audit.md`.
-5. **Run Plugin Check** on the release zip when WP-CLI is available. Record the command and the result.
+5. **Run the tools.** Run Plugin Check on the release zip when WP-CLI is available. Run the bundled scripts: `python scripts/readme_check.py readme.txt --plugin-version <version> --online`, `python scripts/plugin_scan.py <zip-or-dir> --slug <slug>`, and `python scripts/svn_check.py <svn-checkout> --slug <slug>`. Record every command and result.
 6. **Report** in the Output Contract format.
 
 ### prepare
@@ -88,6 +89,19 @@ Audit the release artifact, not the source tree. A clean repository is not evide
 3. **SVN layout.** Main plugin file directly in `trunk/`, numeric tags, assets in top-level `/assets/`. Use the commands in `references/submission.md`.
 4. **Automated security review.** Expect a version-specific block on findings. Plan the fix release before the public release when the risk is high.
 5. **Checklist.** Close every item in the Final Pre-Submit Checklist in `references/audit.md`.
+
+## Scripts
+
+The package ships `scripts/` with Python 3.9+ and no third-party dependencies. They collect evidence; the verdict still comes from the audit.
+
+| Command | Use |
+|---|---|
+| `python scripts/preflight.py <source> --slug <slug> --prefix <prefix>` | Run the relevant checks on a plugin, zip, or SVN checkout |
+| `python scripts/readme_check.py readme.txt --plugin-version <version> --online` | Local readme rules plus the official validator |
+| `python scripts/plugin_scan.py <zip-or-dir> --slug <slug> --prefix <prefix>` | Headers, zip hygiene, static patterns, prefixes, external hosts |
+| `python scripts/svn_check.py <svn-checkout> --slug <slug>` | `trunk/`, `tags/`, `assets/`, tag readmes, image dimensions |
+
+Use `--json` for machine-readable output and `--strict` to fail on `FIX`. A clean script run is not a pass; Plugin Check and a clean WordPress install remain required. Usage and limits are in `scripts/README.md`.
 
 ## Findings
 
@@ -130,15 +144,15 @@ Plugin, slug, version, artifact checked, PHP and WordPress minimums, what was no
 
 ## Readme And Headers
 
-readme.txt validation, Stable tag, Version, Tested up to, Tags, License, Text Domain, main file name.
+readme.txt validation (local and official), Stable tag, tag readme, Version, Tested up to, Tags, License, Text Domain, main file name.
 
 ## Security
 
-Input, output, database, files, nonces, capabilities, direct access, and the Plugin Check result.
+Input, output, database, files, nonces, capabilities, direct access, the Plugin Check result, and the script result.
 
 ## Release
 
-SVN layout, tag, assets, changelog, version sync, automated review status.
+SVN layout, tag, tag readme, assets, changelog, version sync, Release Confirmation, automated review status.
 
 ## Residual Risk
 
@@ -168,10 +182,14 @@ Stop and report before continuing when any of these is present. Detail is in `re
 - `ALLOW_UNFILTERED_UPLOADS`, HEREDOC or NOWDOC, PHP short tags.
 - A legal-compliance claim, or a claim that no data leaves the server.
 - Readme that fails the validator, or `Stable tag` not equal to `Version`.
+- A plugin display name containing `WordPress` or `Plugin`; the readme validator treats both as fatal restricted terms.
+- `Stable tag: trunk`, or a tag folder whose readme still points at a different version.
+- A plugin with no meaningful purpose, or a copy of core or existing functionality without clear differentiation.
 
 ## Constraints
 
 - Cite the rule, not an opinion. A guideline ID or a quoted requirement.
+- Run the official readme validator on the final readme. The local script is a fast gate, not a substitute.
 - Re-check the sources. The document states the check date; anything later needs `[VERIFY: ...]`.
 - Never invent a plugin behavior, a version, a screenshot, or a reviewer response.
 - No legal-compliance guarantees and no unverifiable superlatives.
@@ -183,11 +201,13 @@ Stop and report before continuing when any of these is present. Detail is in `re
 
 | File | Contents |
 |---|---|
-| `references/guidelines.md` | Hard rejects, all 18 Detailed Plugin Guidelines, source list |
+| `references/guidelines.md` | Hard rejects, all 18 Detailed Plugin Guidelines, developer conduct, source list |
 | `references/submission.md` | Submission mechanics, slug, headers, readme.txt, SVN, assets |
+| `references/validator.md` | Official readme validator behavior, fatal/warning/note mapping, local script |
 | `references/security.md` | Security checklist, compatibility, i18n, privacy |
 | `references/review.md` | Admin and monetization rules, block plugins, automated security review, Plugin Check, review lifecycle |
 | `references/audit.md` | Nine-step audit, legal claim rewrite, final pre-submit checklist |
+| `scripts/README.md` | Usage, limits, and exit codes for the preflight scripts |
 
 Test scenarios live in `evals/cases.md` at the repository root. They are not part of the installed payload.
 

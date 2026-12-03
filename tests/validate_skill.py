@@ -44,6 +44,8 @@ REQUIRED_ROOT_FILES = [
     ".claude-plugin/marketplace.json",
     ".cursor-plugin/plugin.json",
     "skills/{}/agents/openai.yaml".format(SKILL_NAME),
+    "skills/{}/scripts/README.md".format(SKILL_NAME),
+    "skills/{}/scripts/preflight.py".format(SKILL_NAME),
     "evals/cases.md",
     "tests/validate_skill.py",
 ]
@@ -243,7 +245,7 @@ def check_skill() -> None:
     check_links(skill)
 
     listed: set[str] = set()
-    for match in re.findall(r"`((?:references|agents)/[^`]+)`", text):
+    for match in re.findall(r"`((?:references|agents|scripts)/[^`]+)`", text):
         if "[" in match or match.endswith("/"):
             continue
         listed.add(match)
@@ -254,6 +256,10 @@ def check_skill() -> None:
     for rel in sorted(listed):
         if rel.endswith(".md"):
             check_links(skill_dir / rel)
+
+    scripts_readme = skill_dir / "scripts" / "README.md"
+    if scripts_readme.is_file():
+        check_links(scripts_readme)
 
     if (skill_dir / "references").is_dir():
         for reference in sorted((skill_dir / "references").glob("*.md")):
@@ -345,6 +351,29 @@ def check_openai_yaml() -> None:
             fail(f"agents/openai.yaml missing {needle!r}")
 
 
+def check_scripts() -> None:
+    scripts = skill_dir / "scripts"
+    if not scripts.is_dir():
+        fail("missing scripts directory")
+        return
+    expected = {
+        "_common.py",
+        "preflight.py",
+        "plugin_scan.py",
+        "readme_check.py",
+        "svn_check.py",
+        "README.md",
+    }
+    present = {path.name for path in scripts.iterdir() if path.is_file()}
+    for name in sorted(expected - present):
+        fail(f"missing script: scripts/{name}")
+    for path in sorted(scripts.glob("*.py")):
+        try:
+            compile(path.read_text(encoding="utf-8"), str(path), "exec")
+        except SyntaxError as error:
+            fail(f"scripts/{path.name}: syntax error: {error}")
+
+
 def check_installer() -> None:
     text = read_text(root / "install.py")
     for needle in (
@@ -353,6 +382,7 @@ def check_installer() -> None:
         '"agents"',
         '"codex"',
         '"project"',
+        '"scripts"',
         "all",
         "--check",
         "--dry-run",
@@ -411,6 +441,7 @@ def main() -> int:
         check_skill()
         check_guidelines()
         check_openai_yaml()
+        check_scripts()
 
     version = ""
     if (skill_dir / "SKILL.md").exists():
