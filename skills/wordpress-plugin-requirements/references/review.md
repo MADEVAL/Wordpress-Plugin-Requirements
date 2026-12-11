@@ -1,6 +1,6 @@
 # Review
 
-What happens around the code: admin behavior, monetization, block plugins, the automated security review, Plugin Check, and the review lifecycle. Checked 2026-12-04.
+What happens around the code: admin behavior, monetization, block plugins, the automated security review, Plugin Check, and the review lifecycle. Checked 2026-12-11.
 
 ## Admin, Monetization, and User Experience
 
@@ -75,7 +75,7 @@ Since June 2026, every release goes through a cooldown and automated security re
 Release Confirmation is an opt-in feature that protects against accidental releases.
 
 - Tag the release in SVN as usual.
-- Confirm the release in the Release Management dashboard.
+- Confirm the release in the Release Management dashboard: https://wordpress.org/plugins/developers/releases/
 - Access is limited to committers; each action uses a tokenized email link.
 - When a new version is tagged, committers get an email and a banner on the plugin page.
 - A release must use tags; trunk is not supported for releases.
@@ -109,6 +109,63 @@ Plugin Check is the official pre-review tool.
 - PCP is not a replacement for manual review and is not a guarantee of approval.
 - PCP also includes a Plugin Namer tool and an SVN Checker.
 - Run it before submission and before major releases. Treat every error as a blocker; justify warnings or fix them.
+
+### The WordPress.org Gate
+
+The upload form runs Plugin Check itself (`jobs/class-plugin-scan.php` in WordPress.org meta). Reproduce it locally with the same flags:
+
+```bash
+wp plugin check <path-to-plugin> --slug=<slug> --categories=plugin_repo \
+  --error-severity=7 --warning-severity=6 --include-low-severity-errors \
+  --exclude-checks=prefixing --format=json
+```
+
+- Any result of type `ERROR` rejects the upload. `ERROR_LOW_SEVERITY` and warnings do not, but reviewers read them.
+- The scan has a 45-second timeout. A plugin too large to scan in time fails too.
+- `--slug` matters: the text domain and trademark checks compare against it.
+- The prefixing check is excluded from the gate but still checked by a human reviewer.
+- For approved plugins the same checks run in update mode. Several errors, such as an outdated `Tested up to`, become warnings there.
+
+### Plugin Repo Checks
+
+What the `plugin_repo` category checks, and the rule IDs `plugin_scan.py` or `readme_check.py` use for the same issue:
+
+| Plugin Check | What fails | Local rule |
+|---|---|---|
+| `plugin_header_fields` | Missing or default name/description, bad `Requires at least`/`Requires PHP` format, non-GPL license, `Network` not `true`, bad `Domain Path`, `Update URI` present, `Requires Plugins` not on wporg, placeholder URIs | `HEADER-*` |
+| `plugin_readme` | Default text, placeholder contributors, invalid donate link, mismatched license or requirements, outdated or future `Tested up to`, non-English readme, upgrade notice over 300 characters, `Tested up to` in the PHP header | `README-*`, `HEADER-TESTED` |
+| `trademarks` | Restricted terms in slug or name | `TRADEMARK`, `README-TRADEMARK` |
+| `file_type` | Compressed files, phar, VCS folders, hidden files, application binaries, bad file names, case duplicates, bundled core libraries, AI tool folders, unexpected root Markdown | `FILE-*` |
+| `plugin_code_obfuscation` | Zend Guard, ionCube, SourceGuardian, packed JavaScript | `PHP-OBFUSCATED` |
+| `direct_file_access` | PHP files that run code without an `ABSPATH` guard | `GUARD-FILE`, `GUARD-MAIN` |
+| `late_escaping`, `safe_redirect`, `nonce_verification`, `direct_db_queries` | Unescaped output, `wp_redirect` to user input, missing nonces, unprepared SQL | Partial: `PHP-REQUEST`, `PHP-WPDB-INPUT`, `PHP-WP-REDIRECT`, `PHP-HEADER-LOCATION`, `PHP-NONCE-ONLY`. These need token-level analysis: run Plugin Check and do the manual pass in [Security](security.md). |
+| Forbidden functions | `eval`, `create_function`, `str_rot13`, backticks, `passthru`, `proc_open`, `move_uploaded_file`, private core functions | `PHP-EVAL`, `PHP-DECODE`, `PHP-CREATE-FUNCTION`, `PHP-BACKTICK`, `PHP-EXEC`, `PHP-UPLOAD`, `PHP-PRIVATE-CORE` |
+| Discouraged functions | `set_time_limit`, `ini_set`, `ini_alter`, `dl`, `goto`, development functions, `date()` | `PHP-INI`, `PHP-INI-ALTER`, `PHP-DL`, `PHP-GOTO`, `PHP-VARDUMP`, `PHP-ERROR-LOG`, `PHP-ERROR-REPORTING`, `PHP-DATE`, `PHP-TIMEZONE` |
+| `AlternativeFunctions` | `curl_*`, `fopen` on URLs, `strip_tags`, `rand`, and similar where WordPress has an API | `PHP-ALT-FUNC`, `PHP-CURL`, `PHP-FSOCK`, `PHP-RAND` |
+| `offloading_files` | Scripts, styles, or fonts loaded from CDNs | `JS-CDN`, `EXTERNAL-OFFLOAD`, `PHP-OFFLOAD` |
+| Localhost and short URLs | `localhost`, `127.0.0.1`, `*.local`, URL shorteners | `PHP-LOCALHOST`, `PHP-SHORT-URL` |
+| Five-star review links | `reviews/?filter=5` | `PHP-REVIEW-5STAR` |
+| `setting_sanitization` | `register_setting()` without a sanitize callback | `PHP-SETTING-NO-SANITIZE` |
+| AI connector keys | Reading AI provider API keys from options instead of the core AI connector | `PHP-AI-KEY` |
+| Admin menu | External URLs in menus, raster menu icons, `__FILE__` as menu slug | `PHP-MENU-*` |
+| i18n | Non-literal text domain or text, missing text domain, `load_plugin_textdomain()` for wporg plugins | `PHP-I18N-*`, `PHP-TEXTDOMAIN-LOAD` |
+| `block_json` | `apiVersion` below 3 for WordPress 7.0+ | `BLOCK-API-VERSION` |
+| Writing to the plugin folder | `file_put_contents( plugin_dir_path(...) )` and similar | `PHP-PLUGIN-DIR-WRITE` |
+
+Rules the reviewer handbook adds on top of Plugin Check:
+
+- No direct includes of `wp-load.php`, `wp-config.php`, or `wp-blog-header.php` (`PHP-WP-LOAD`).
+- No bundled themes or other plugins (`PHP-THEME-INSTALL`).
+- No unmaintained libraries: TimThumb, MVC2, CSS Tidy, Titan Framework, Magnific Popup forks (`PHP-UNMAINTAINED-LIB`).
+- No custom updaters or update-checker libraries (`PHP-UPDATER-LIB`, `PHP-UPDATE-ROUTINE`).
+- No third-party ad networks. UTM-tagged links to your own site are fine (`PHP-ADS`).
+- `check_admin_referer()` and `wp_verify_nonce()` are not authorization; pair them with `current_user_can()` (`PHP-NONCE-ONLY`).
+- REST routes need a real `permission_callback`. `__return_true` on a write route is a finding (`PHP-REST-NO-PERM`, `PHP-REST-PUBLIC-WRITE`).
+- Do not delete user data on deactivation; do it in `uninstall.php` (`UNINSTALL-ON-DEACTIVATE`).
+- Requirement checks (PHP version, extensions, dependencies) must fail gracefully with an admin notice, not a fatal error.
+- Declare licenses for bundled fonts and images.
+- If the plugin has no support, the readme must say so.
+- Header and banner images must be family-friendly. Improbable claims ("blocks 100% of hackers") are refused.
 
 Record the exact command and result in the `Security` section of the report. "Checked locally" without a command is not evidence.
 

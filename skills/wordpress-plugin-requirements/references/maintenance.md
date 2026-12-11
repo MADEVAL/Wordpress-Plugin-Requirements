@@ -1,6 +1,6 @@
 # Maintenance, Ownership, and Directory Operations
 
-Everything that happens after approval: roles, ownership, transfers, adoption, closure, alerts, support, search, security reports, and the Block Directory listing. Checked 2026-12-04.
+Everything that happens after approval: roles, ownership, transfers, adoption, closure, alerts, support, search, security reports, and the Block Directory listing. Checked 2026-12-11.
 
 Sources:
 
@@ -62,6 +62,8 @@ Other ownership rules:
 - Do not submit a new plugin just to get a better slug. Most slug requests are denied unless there is an egregious typo, language issue, or legal issue.
 - Unsolicited purchase offers are usually fraudulent. Vet the new owner against the guidelines; the owner is responsible for what the new owner ships.
 - If the owner is blocked or dies, the team may close the plugin, transfer it to the WordPress community, or allow a vetted adopter.
+- Community transfers go to the `wordpressdotorg` account. Seeing `wordpressdotorg` as owner or contributor means the plugin is held by the community, not that it is an official WordPress product.
+- Legal threats against the Plugins team or other developers can close every plugin the developer owns.
 - Keep the WordPress.org contact email current. Bounced mail, auto-replies, and ticket-routing addresses can close every plugin the developer owns.
 
 ## Adopting an Abandoned Plugin
@@ -83,6 +85,8 @@ Adoption rules:
 - Do not remove previous copyright notices or contributor credits.
 - A takeover request can be denied for inexperience, high risk, a company or trademark owner, legal issues, prior infractions, or the original developer's refusal.
 - A major upgrade without an upgrade path is not an acceptable adoption.
+- Expect to show you can maintain a plugin of that size: a history of maintaining plugins with similar install counts helps.
+- Do not publish details of security flaws you found while preparing an adoption. Report them privately (see Reporting a Security Issue) and fix them in the adopted release.
 
 ## Closure and Reopening
 

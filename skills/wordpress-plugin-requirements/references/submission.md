@@ -1,6 +1,6 @@
 # Submission
 
-Everything the directory reads before it reads the code: the submission queue, the slug, the plugin header, `readme.txt`, the SVN layout, and the assets. Checked 2026-12-04.
+Everything the directory reads before it reads the code: the submission queue, the slug, the plugin header, `readme.txt`, the SVN layout, and the assets. Checked 2026-12-11.
 
 ## Submission Mechanics
 
@@ -44,6 +44,37 @@ The form is at https://wordpress.org/plugins/developers/add/ and requires a Word
 - You can update the plugin files from the submission page while the review is open.
 - If the wrong user ID submitted the plugin, reply to the submission email right away. Do not resubmit.
 - Official organization plugins must be submitted from the official organization account with a company email.
+
+## Upload Gate
+
+The upload handler (`class-upload-handler.php` in WordPress.org meta) checks these before a human sees the plugin. Any failure rejects the zip.
+
+- The account has two-factor authentication enabled.
+- The account email accepts mail. Bounces or auto-replies block submission. They can later close every plugin on the account.
+- The zip contains no VCS folders (`.git`, `.svn`, `.hg`, `.bzr`).
+- The zip contains none of these files: `.phar`, `.sh`, `.zip`, `.gz`, `.tgz`, `.rar`, `.tar`, `.7z`.
+- The header has `Plugin Name`, `Description`, `Version`, and `License`.
+- `Version` contains only digits and periods.
+- The name produces a slug. Names that are only symbols or non-Latin characters fail as "unsupported name".
+- The slug is at least 5 characters, is not reserved, and passes the trademark check.
+- `Plugin URI` and `Author URI` are different.
+- A `readme.txt` or `readme.md` is in the plugin root.
+- Plugin Check passes the WordPress.org gate (see [Review](review.md#plugin-check)).
+- All review communication is in English.
+
+### Reserved and Restricted Slugs
+
+Reserved slugs include `about`, `admin`, `browse`, `category`, `developers`, `developer`, `featured`, `filter`, `new`, `page`, `plugins`, `popular`, `post`, `search`, `tag`, `updated`, `upload`, `wp-admin`, `jquery`, `wordpress`, `akismet-anti-spam`, `site-kit-by-google`, `yoast-seo`, `woo`, `wp-media-folder`, `wp-file-download`. The current list is in the official MCP reserved-slug resource; `plugin_scan.py` mirrors it as `RESERVED_SLUGS`.
+
+Trademark rules from Plugin Check `Trademarks_Check`:
+
+- Terms that end in `-` (for example `contact-form-7-`, `google-`, `elementor-`, `chatgpt-`, `amazon-`) may not start the slug or the name. `[term]-for-x` style is still refused when the term comes first.
+- Other terms (for example `wordpress`, `facebook`, `instagram`, `whatsapp`, `gutenberg`, `yoast`, and misspellings such as `wordpess` or `woocomerce`) may not appear anywhere in the slug.
+- `woocommerce` is allowed only as `x-for-woocommerce`, `x-with-woocommerce`, `x-using-woocommerce`, or `x-and-woocommerce`.
+- Portmanteaus such as `woopayments` are refused. Use the full term after `for`.
+- `wp` and `wc` only produce a warning. The slug still passes.
+- The word `theme` in the slug is refused by reviewers: plugins are not themes.
+- `plugin_scan.py` carries the full list as `TRADEMARK_TERMS` and reports the exact term.
 
 ## Official MCP Server
 
@@ -102,25 +133,38 @@ Recommended complete header:
 ```php
 /*
  * Plugin Name:       My Plugin
- * Plugin URI:        https://example.com/plugin/
+ * Plugin URI:        https://[your-real-domain]/my-plugin/
  * Description:       Short description, under 140 characters.
  * Version:           1.2.3
- * Requires at least: 5.9
+ * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Name
- * Author URI:        https://example.com/
+ * Author URI:        https://[your-real-domain]/
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       my-plugin
  * Domain Path:       /languages
- * Update URI:        https://example.com/plugin/
  * Requires Plugins:  other-plugin
  */
 ```
 
+Replace `[your-real-domain]` with a domain you control. Plugin Check flags `example.com`, `example.net`, `example.org`, `yourdomain.com`, and `yourwebsite.com` in `Plugin URI` and `Author URI`.
+
+Do not add `Update URI` to a WordPress.org plugin. Plugin Check reports it as an error unless the value is `https://wordpress.org/plugins/<slug>/` or `w.org/plugin/<slug>`.
+
 Rules:
 
 - Headers belong in the main plugin file only.
+- Required by the upload form: `Plugin Name`, `Description`, `Version`, `License`. A missing field rejects the zip before review.
+- `Version` contains digits and periods only. `1.0.0-beta`, `v1.0`, and `1.0 RC` are rejected by the upload form.
+- `Plugin URI` and `Author URI` must be different. The upload form rejects identical values.
+- `Tested up to` belongs in `readme.txt`, not the PHP header. Plugin Check warns when it is in the header.
+- `Requires at least` must look like `6.5` or `6.5.1`. `Requires PHP` must look like `7.4` or `8.1.2`. Plugin Check flags other formats.
+- `Requires at least` and `Requires PHP` must have the same values in the header and in `readme.txt`. Plugin Check flags a mismatch.
+- `Domain Path` must start with `/` and the folder must exist.
+- `Network` accepts only `true`. Remove the line instead of writing `false`.
+- `Requires Plugins` entries must be plugins hosted on WordPress.org.
+- Default boilerplate text, such as `Plugin Name: My Basics Plugin` or `Description: Handle the basics with this plugin.`, is a Plugin Check error.
 - WordPress reads the header from the first 8 KB of the main file. Keep it at the top.
 - The main file name must match the slug: `my-plugin/my-plugin.php`.
 - `Plugin URI` must be unique to the plugin, not a WordPress.org URL, and not shared with a pro version.
@@ -132,7 +176,7 @@ Rules:
 - `Text Domain` must equal the slug, lowercase, dashes not underscores.
 - `Domain Path` points to the translation folder, usually `/languages`; omit it when there are no translations.
 - `Network: true` only for network-only plugins.
-- `Update URI` is for plugins that update from elsewhere. Do not use it to bypass the WordPress.org updater.
+- `Update URI` is only for plugins hosted outside WordPress.org. Remove it before submitting. Plugin Check (`plugin_header_fields`) treats any other value as an error.
 - `Requires Plugins` uses WordPress.org slugs, not file paths. Commas inside a slug are not supported.
 - Do not put plugin metadata headers in add-on entrypoints.
 
@@ -175,6 +219,16 @@ Rules:
 - Upgrade Notice: max 300 characters per version.
 - Videos: paste a YouTube or Vimeo URL on its own line. VideoPress uses the `wpvideo` shortcode. Do not put a video as the last line of the FAQ; formatting can break.
 - Custom sections are allowed in moderation.
+- The parser trims every section to 2,500 words. `Frequently Asked Questions` and `Changelog` get 5,000 words.
+- The tags `plugin` and `wordpress` are ignored by the parser. Do not spend a tag slot on them.
+- The readme must be in English. Translations go through translate.wordpress.org, not the readme.
+- Plugin Check errors on boilerplate text: `tag1`, `Here is a short description of the plugin.`, and similar template lines.
+- Plugin Check errors on placeholder contributors such as `username`, `your-username`, `yourname`, or `your-wordpress-org-username`. `wordpressdotorg` alone is a warning: it is the account used for community transfers, not an author.
+- `Donate link` must be a working URL on a real domain, not `example.com`.
+- `License` must be a GPL-compatible identifier. The validator reports an invalid license as an error.
+- `Tested up to` must be the current major WordPress version. For a new submission, Plugin Check reports a lower value as an error and the upload fails. For an approved plugin it is a warning, but the plugin drops out of search. A value above the next major (current + 0.1) is also an error.
+- Do not link to filtered five-star reviews (`/reviews/?filter=5`). Plugin Check reports it as an error.
+- Do not use URL shorteners (`bit.ly`, `t.co`, `tinyurl.com`, and similar). Link to the destination.
 - Keep the file under 10,000 bytes. A larger readme may fail to parse.
 - Ship `readme.txt`. A `readme.md` may render, but `readme.txt` has priority and the review can require it.
 - Validate at https://wordpress.org/plugins/developers/readme-validator/.

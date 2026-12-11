@@ -4,7 +4,7 @@ The rules a WordPress.org plugin is reviewed against, plus the source list. Guid
 
 The list grows at the end. A new rule becomes `G19`, gets a reference entry and a test, and bumps `metadata.guidelines`; existing IDs never move.
 
-Checked 2026-12-04. Re-check before every submission.
+Checked 2026-12-11. Re-check before every submission.
 
 ## Sources
 
@@ -37,6 +37,11 @@ Checked 2026-12-04. Re-check before every submission.
 - [Internationalization](https://developer.wordpress.org/plugins/internationalization/how-to-internationalize-your-plugin/)
 - [Privacy](https://developer.wordpress.org/plugins/privacy/)
 - [Security](https://developer.wordpress.org/apis/security/)
+- [Plugin Review Team handbook](https://make.wordpress.org/plugins/handbook/) (reviewer checklist and predefined replies)
+- [Plugin Check source](https://github.com/WordPress/plugin-check) (`plugin_repo` checks, trademark list, file-type rules)
+- [WordPress.org plugin directory source](https://meta.trac.wordpress.org/browser/sites/trunk/wordpress.org/public_html/wp-content/plugins/plugin-directory) (upload handler, readme parser and validator, Plugin Check gate)
+- [Release Management dashboard](https://wordpress.org/plugins/developers/releases/)
+- Slack: `#pluginreview` on make.wordpress.org/chat for general questions; review-specific questions go to the review email.
 
 ## The Outcome Gate
 
@@ -108,6 +113,16 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Premium code shipped in the free plugin but locked by a license gate. Move it to a separate add-on plugin outside WordPress.org.
 - Modifying `wp-config.php`, `.htaccess`, or core files without explicit user action, backup, and rollback.
 - Any direct claim that the plugin makes a site "compliant" with a law or standard.
+- Black-hat SEO tools, content spinners, fake content generators, and content scrapers that republish other sites.
+- Plugins that promote hate, harassment, or violence.
+- Bundled themes or other plugins, or code that installs them.
+- Third-party advertising networks in the admin or front end.
+- Links that ask only for five-star reviews (`/reviews/?filter=5`).
+- `Update URI` header pointing anywhere other than WordPress.org.
+- Direct includes of `wp-load.php`, `wp-config.php`, or `wp-blog-header.php`.
+- Restricted or trademarked terms in the slug (see [Submission](submission.md#reserved-and-restricted-slugs)), or the word `theme`.
+- Names that claim to be the official product of another company. Use the "Connector for X" or "Integration with X" pattern.
+- Videos in the readme that the owner has blocked from embedding.
 
 ## Readme Gate
 

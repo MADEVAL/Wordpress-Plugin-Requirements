@@ -351,6 +351,133 @@ def parse_readme(text: str) -> dict:
     return result
 
 
+# Directory rules mirrored from Plugin Check (WordPress/plugin-check, Trademarks_Check,
+# File_Type_Check, OffloadingServicesTrait, ShortURLSniff, URL_Utils, License_Utils) and the
+# WordPress.org upload handler (class-upload-handler.php). Checked 2026-12-11.
+# A term ending in "-" may not begin the slug; other terms may not appear anywhere.
+TRADEMARK_TERMS = (
+    "adobe-", "adsense-", "advanced-custom-fields-", "adwords-", "akismet-",
+    "all-in-one-wp-migration", "amazon-", "android-", "apple-", "applenews-", "applepay-",
+    "aws-", "azon-", "bbpress-", "bing-", "booking-com", "bootstrap-", "buddypress-",
+    "chatgpt-", "chat-gpt-", "cloudflare-", "contact-form-7-", "cpanel-", "disqus-", "divi-",
+    "dropbox-", "easy-digital-downloads-", "elementor-", "envato-", "fbook", "facebook",
+    "fb-", "fb-messenger", "fedex-", "feedburner", "firefox-", "fontawesome-",
+    "font-awesome-", "ganalytics-", "gberg", "github-", "givewp-", "google-", "googlebot-",
+    "googles-", "gravity-form-", "gravity-forms-", "gravityforms-", "gtmetrix-", "gutenberg",
+    "guten-", "hubspot-", "ig-", "insta-", "instagram", "internet-explorer-", "ios-",
+    "jetpack-", "macintosh-", "macos-", "mailchimp-", "microsoft-", "ninja-forms-", "oculus",
+    "onlyfans-", "only-fans-", "opera-", "paddle-", "paypal-", "pinterest-", "plugin",
+    "skype-", "stripe-", "tiktok-", "tik-tok-", "trustpilot", "twitch-", "twitter-", "tweet",
+    "ups-", "usps-", "vvhatsapp", "vvcommerce", "vva-", "vvoo", "wa-", "webpush-vn",
+    "wh4tsapps", "whatsapp", "whats-app", "watson", "windows-", "wocommerce", "woocom-",
+    "woocommerce", "woocomerce", "woo-commerce", "woo-", "wo-", "wordpress", "wordpess",
+    "wpress", "wp", "wc", "wp-mail-smtp-", "yandex-", "yahoo-", "yoast", "youtube-",
+    "you-tube-",
+)
+TRADEMARK_WARN_ONLY = {"wp", "wc"}
+TRADEMARK_TOKEN_TERMS = {"wp", "wc"}
+TRADEMARK_FOR_USE = {"woocommerce"}
+TRADEMARK_PORTMANTEAUS = ("woo",)
+RESERVED_SLUGS = {
+    "about", "admin", "browse", "category", "developers", "developer", "featured", "filter",
+    "new", "page", "plugins", "popular", "post", "search", "tag", "updated", "upload",
+    "wp-admin", "jquery", "wordpress", "akismet-anti-spam", "site-kit-by-google",
+    "yoast-seo", "woo", "wp-media-folder", "wp-file-download",
+}
+DISCOURAGED_DOMAINS = ("example.com", "example.net", "example.org", "yourdomain.com", "yourwebsite.com")
+OFFLOADING_HOSTS = re.compile(
+    r"(code\.jquery\.com|(?<!api\.)cloudflare\.com|cdn\.jsdelivr\.net|cdn\.rawgit\.com|"
+    r"code\.getmdl\.io|bootstrapcdn|cl\.ly|cdn\.datatables\.net|aspnetcdn\.com|"
+    r"ajax\.googleapis\.com|webfonts\.zoho\.com|raw\.githubusercontent\.com|github\.com/.*/raw|"
+    r"unpkg\.com|imgur\.com|rawgit\.com|amazonaws\.com|cdn\.tiny\.cloud|tiny\.cloud|"
+    r"tailwindcss\.com|herokuapp\.com|(?<!fonts\.)gstatic\.com|kit\.fontawesome|"
+    r"use\.fontawesome|googleusercontent\.com|placeholder\.com|s\.w\.org)",
+    re.I,
+)
+SHORT_URL_DOMAINS = (
+    "adf.ly", "bit.do", "bit.ly", "clck.ru", "cutt.ly", "df.ly", "goo.gl", "is.gd", "lc.chat",
+    "ow.ly", "polr.me", "rb.gy", "s2r.co", "short.link", "shorturl.at", "soo.gd", "tiny.cc",
+    "tinyurl.com", "v.gd",
+)
+CORE_LIBRARY_FILES = re.compile(
+    "(" + ")|(".join(
+        (
+            r"(?<![.|-])jquery(-[0-9|.]*)?(\.slim)?(\.min)?\.js$",
+            r"jquery-ui(-[0-9|.]*)?(\.slim)?(\.min)?\.js$",
+            r"jquery\.color(\.slim)?(\.min)?\.js$",
+            r"jquery\.ui\.touch-punch", r"jquery\.hoverintent", r"jquery\.imgareaselect",
+            r"jquery\.hotkeys", r"jquery\.ba-serializeobject", r"jquery\.query-object",
+            r"jquery\.suggest", r"polyfill(\.min)?\.js$", r"iris(\.min)?\.js$",
+            r"backbone(\.min)?\.js$", r"clipboard(\.min)?\.js$", r"closest(\.min)?\.js$",
+            r"codemirror(\.min)?\.js$", r"formdata(\.min)?\.js$", r"json2(\.min)?\.js$",
+            r"lodash(\.min)?\.js$", r"masonry(\.pkgd)(\.min)?\.js$",
+            r"mediaelement-and-player(\.min)?\.js$", r"moment(\.min)?\.js$",
+            r"plupload(\.full)(\.min)?\.js$", r"thickbox(\.min)?\.js$", r"twemoji(\.min)?\.js$",
+            r"underscore([.|-]min)?\.js$", r"moxie(\.min)?\.js$", r"zxcvbn(\.min)?\.js$",
+            r"getid3\.php$", r"pclzip\.lib\.php$", r"PasswordHash\.php$", r"PHPMailer\.php$",
+            r"SimplePie\.php$",
+        )
+    ) + ")",
+    re.I,
+)
+GPL_COMPATIBLE = re.compile(
+    r"GPL|EUPL|GNU|MIT|FreeBSD|New BSD|0BSD|BSD[\s\-]*[23][\s\-]*Clause|OpenLDAP|Expat|"
+    r"Apache\s*-?\s*(?:License\s*)?(?:v(?:ersion)?\s*)?2|MPL\s*-?\s*2|ISC|CC0|Unlicense|WTFPL|"
+    r"BlueOak|Do\s+What\s+The\s+F\S*\s+You\s+Want",
+    re.I,
+)
+PLACEHOLDER_CONTRIBUTORS = {
+    "username", "your-name", "your-username", "your-wordpress-username",
+    "your_wordpress_username", "yourusername", "yourwordpressusername",
+}
+
+
+def slugify(value: str) -> str:
+    """Approximate sanitize_title_with_dashes() for ASCII names."""
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def trademark_hit(slug: str) -> tuple[str, str] | None:
+    """Return (term, kind) when a slug breaks the Plugin Check trademark rules.
+
+    kind is "begin" (term may not start the slug), "anywhere" (term may not appear),
+    "for-use" (only "for/with/using/and <term>" is allowed), or "warn" (wp/wc tokens).
+    """
+    slug = slug.lower()
+    for term in TRADEMARK_TERMS:
+        if term.endswith("-"):
+            if slug.startswith(term):
+                return term.rstrip("-"), "begin"
+            continue
+        if term in TRADEMARK_TOKEN_TERMS:
+            found = re.search(rf"(?:^|-){re.escape(term)}(?:-|$)", slug) is not None
+        else:
+            found = term in slug
+        if not found:
+            continue
+        if term in TRADEMARK_FOR_USE:
+            for pattern in (f"-for-{term}", f"-with-{term}", f"-using-{term}", f"-and-{term}"):
+                if pattern in slug and term not in slug.replace(pattern, ""):
+                    found = False
+                    break
+            if not found:
+                continue
+            return term, "for-use"
+        return term, "warn" if term in TRADEMARK_WARN_ONLY else "anywhere"
+    for portmanteau in TRADEMARK_PORTMANTEAUS:
+        if slug.startswith(portmanteau):
+            return portmanteau, "begin"
+    return None
+
+
+def discouraged_domain(url: str) -> str:
+    host = urllib.parse.urlparse(url if "//" in url else f"//{url}").netloc.lower().split(":")[0]
+    for domain in DISCOURAGED_DOMAINS:
+        if host == domain or host.endswith("." + domain):
+            return domain
+    return ""
+
+
 def split_tags(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 

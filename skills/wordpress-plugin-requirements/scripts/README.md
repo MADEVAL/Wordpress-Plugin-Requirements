@@ -7,6 +7,7 @@ Python 3.9+ scripts with no third-party dependencies. They collect evidence for 
 ```bash
 python scripts/preflight.py path/to/plugin --slug my-plugin --prefix myplg
 python scripts/preflight.py path/to/plugin.zip --slug my-plugin --online
+python scripts/preflight.py path/to/plugin.zip --slug my-plugin --wp-version 7.2
 python scripts/preflight.py path/to/svn-checkout --slug my-plugin
 ```
 
@@ -18,7 +19,7 @@ python scripts/plugin_scan.py path/to/plugin.zip --slug my-plugin --prefix myplg
 python scripts/svn_check.py path/to/svn-checkout --slug my-plugin
 ```
 
-Use `--json` for machine-readable output and `--strict` to exit non-zero when a `FIX` remains.
+Use `--json` for machine-readable output and `--strict` to exit non-zero when a `FIX` remains. `--wp-version` sets the current WordPress release for the `Tested up to` check offline; `--online` fetches it from api.wordpress.org.
 
 ## Exit Codes
 
@@ -32,14 +33,21 @@ Use `--json` for machine-readable output and `--strict` to exit non-zero when a 
 
 | Script | Main checks |
 |---|---|
-| `readme_check.py` | Header fields, plugin name restricted terms, tags, Stable tag, version sync, license, short description, sections, changelog, size, claims, screenshots, optional official validator. |
-| `plugin_scan.py` | Main file and headers, slug and text domain, readme presence, license file, zip layout and size, dev files, archives, binaries, ABSPATH guards, uninstall guard, prefixes, dangerous patterns, external hosts, image dimensions found in the plugin. |
-| `svn_check.py` | `trunk/`, `tags/`, `assets/` layout, main file placement, Stable tag and Version sync, numeric tags, tag readmes, banner and icon dimensions, screenshot names and counts, preview blueprint. |
-| `preflight.py` | Runs the relevant checks for a plugin directory, release zip, or SVN checkout and merges the findings. |
+| `readme_check.py` | Header fields, plugin name restricted terms and trademarks, tags (including ignored `plugin`/`wordpress`), Stable tag, version sync, license identifier and sync, short description, sections and word limits, changelog, upgrade notice per version, size, claims, URL shorteners, English check, template text, placeholder contributors, donate link, `Tested up to` against the current release, screenshots, optional official validator. |
+| `plugin_scan.py` | Upload-gate header fields (Name, Description, Version digits only, License GPL-compatible, URIs distinct and not placeholders, no `Update URI`), header formats, slug length, reserved slugs, the Plugin Check trademark list, text domain, readme presence, license file, zip layout and size, Plugin Check file-type rules (VCS, AI-tool and hidden folders, refused and application file types, bad names, case duplicates, core libraries, root Markdown), ABSPATH guards, uninstall guard and callback, prefixes, 75 static patterns (every match reported, capped at 20 per rule and file), REST `permission_callback`, `block.json`, external and offloaded hosts, image dimensions. |
+| `svn_check.py` | `trunk/`, `tags/`, `assets/` layout, main file placement, Stable tag and Version sync, missing stable tag folder, tag `Version` against tag name, numeric tags, tag readmes, asset file names, banner and icon dimensions, screenshot names and counts, preview blueprint. |
+| `preflight.py` | Runs the relevant checks for a plugin directory, release zip (extracted safely to a temporary folder), or SVN checkout and merges the findings. |
 
 ## Limits
 
 - Static checks are heuristic. A clean run is not a security proof.
+- Escaping, nonce coverage, and SQL preparation need token-level analysis. The scripts flag the obvious cases; Plugin Check and a manual pass cover the rest.
+- Every reported match should be read at the cited line: patterns can also hit strings and comments.
+- Files over 2 MB are skipped with a `SCAN-SKIPPED` note. Minified files are only scanned for obfuscation, localhost, ads, and CDN rules.
+
+## Coverage Test
+
+`tests/test_coverage.py` builds a plugin with one planted violation per rule and fails if any rule does not fire. It also builds a clean plugin that must produce no `BLOCKER` or `FIX`. Add a planted case whenever you add a rule.
 - The scripts do not execute the plugin, install it, or call its APIs.
 - The official readme validator is only contacted with `--online`.
 - `--online` sends the readme text to WordPress.org; do not use it on confidential drafts.

@@ -1,6 +1,6 @@
 # Audit
 
-The procedure for an existing plugin, the legal-claim rewrite rules, and the final pre-submit checklist. Checked 2026-12-04.
+The procedure for an existing plugin, the legal-claim rewrite rules, and the final pre-submit checklist. Checked 2026-12-11.
 
 ## Nine-Step Audit
 
@@ -44,11 +44,13 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - multisite and single site;
    - minimum and maximum PHP and WordPress versions;
    - `WP_DEBUG` with no notices;
-   - Plugin Check "Plugin repo" category;
+   - Plugin Check with the exact WordPress.org gate flags (see [Review](review.md#the-wordpressorg-gate)); any `ERROR` blocks the upload;
    - the official readme validator on the final readme;
    - the public preview blueprint in WordPress Playground, if previews are enabled;
    - the Block Checker result, if the plugin is block-only and intended for the Block Directory;
-   - `scripts/readme_check.py`, `scripts/plugin_scan.py`, and `scripts/svn_check.py` as evidence, not a verdict.
+   - `scripts/preflight.py <zip> --slug <slug> --wp-version <current>` (or `--online`) as the first pass: it runs the scanner, the readme checks, and the file-type checks on the extracted zip;
+   - `scripts/readme_check.py`, `scripts/plugin_scan.py`, and `scripts/svn_check.py` as evidence, not a verdict;
+   - for every scanner finding, read the cited line and confirm it. The scripts are regex-based: they over-report in strings and comments, and they cannot prove escaping, nonce coverage, or data flow. Those need Plugin Check plus a manual pass.
 9. **Report.**
    - `BLOCKER` = rejection or closure risk;
    - `FIX` = the reviewer will ask;
@@ -112,6 +114,17 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 ## Final Pre-Submit Checklist
 
 - [ ] All 18 guidelines reviewed.
+- [ ] The submitting account has two-factor authentication and a working email (no bounces, no auto-replies).
+- [ ] Header has `Plugin Name`, `Description`, `Version` (digits and dots only), and `License`; `Plugin URI` differs from `Author URI`; no `example.com` URIs.
+- [ ] No `Update URI` header; no `Tested up to` in the PHP header.
+- [ ] Slug is at least 5 characters, not reserved, has no restricted trademark term, and does not contain `theme`.
+- [ ] No `.git`, `.svn`, AI-tool folders (`.claude`, `.cursor`, and similar), `.github`, hidden files, `.sh`, `.phar`, archives, or application binaries in the zip.
+- [ ] No unexpected Markdown files in the plugin root, no file names with spaces or special characters, no case-duplicate names.
+- [ ] No `wp-load.php`, `wp-config.php`, or `wp-blog-header.php` includes.
+- [ ] REST routes have a real `permission_callback`; `register_setting()` has a sanitize callback.
+- [ ] No obfuscators, `goto`, backticks, `create_function`, private core functions, `localhost` URLs, URL shorteners, or five-star review links.
+- [ ] `block.json` uses `apiVersion` 3 when the plugin supports WordPress 7.0+.
+- [ ] Readme is in English, has no template text or placeholder contributors, and `Tested up to` is the current major release.
 - [ ] GPL-compatible license in the header, readme, and `LICENSE`.
 - [ ] All third-party code, images, fonts, and libraries are GPL-compatible and documented.
 - [ ] No trialware, locked local code, license-only service, or quota-disabled feature.

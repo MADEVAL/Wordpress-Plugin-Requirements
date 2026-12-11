@@ -1,6 +1,6 @@
 # Readme Validator
 
-The official readme validator is a gate. A fatal error blocks the readme; a warning means a field was ignored or a directory rule is at risk; a note is optional. Checked 2026-12-04.
+The official readme validator is a gate. A fatal error blocks the readme; a warning means a field was ignored or a directory rule is at risk; a note is optional. Checked 2026-12-11.
 
 - Official page: https://wordpress.org/plugins/developers/readme-validator/
 - Standard template: https://wordpress.org/plugins/readme.txt
@@ -37,6 +37,24 @@ The behavior below was observed on 2026-12-04. Treat it as evidence, not a compl
 The validator says a valid `Tested up to` looks like `7.1` or `7.2` at the time of the check. Use the current major version at submission time. Never go above the current release candidate.
 
 The restricted-term rule is stricter than the older FAQ wording. The validator is the gate, so remove `WordPress` and `Plugin` from the display name even if a FAQ page says they are allowed.
+
+## Classification In The Source
+
+From `class-validator.php` in the WordPress.org plugin-directory source (checked 2026-12-11):
+
+| Class | Triggers |
+|---|---|
+| Error | No plugin name in the `=== Name ===` line; restricted or trademarked term in the name; **invalid license** (a license string that is clearly not GPL-compatible) |
+| Warning | `Requires at least`, `Tested up to`, or `Requires PHP` ignored for bad format; `Tested up to` missing; `Stable tag` missing, `trunk`, or invalid; contributors ignored (not WordPress.org usernames); license missing; more than 5 tags; tags not permitted; short description trimmed (over 150 characters); a section truncated (over 2,500 words, or 5,000 for FAQ and Changelog) |
+| Note | Contributors missing; license could not be validated (may still be compatible); tags not widely used; `Requires at least` or `Requires PHP` missing; no short description; FAQ, Changelog, Upgrade Notice, or Screenshots missing; no donate link |
+
+The import parser adds release-time messages that never show in the web validator:
+
+- `Stable tag` points to an SVN tag that does not exist: trunk is used instead (`SVN-STABLE-TAG-MISSING`).
+- `Version` contains characters other than digits and dots (`HEADER-VERSION`).
+- `Version` in the tag does not match the tag name: the release is not imported (`SVN-TAG-VERSION`).
+- `Update URI` set on a WordPress.org plugin: invalid (`HEADER-UPDATE-URI`).
+- `Requires Plugins` lists a slug that cannot be resolved (`HEADER-REQUIRES-HOSTED`).
 
 ## What The Validator Does Not Check
 
@@ -101,7 +119,8 @@ python scripts/readme_check.py readme.txt --plugin-header my-plugin.php --online
 
 What the local script covers:
 
-- Restricted display-name terms.
+- Restricted display-name terms and the full Plugin Check trademark list.
+- Plugin Check readme rules: default template text, placeholder contributors, donate link domain, license identifier, header sync, `Tested up to` against the current release (`--wp-version` or `--online`), English-language check, section word limits, ignored tags, upgrade notice length per version.
 - Header fields, tags, versions, stable tag, license, short description.
 - Section presence, changelog entry, upgrade notice length.
 - Readme size, BOM, CRLF.

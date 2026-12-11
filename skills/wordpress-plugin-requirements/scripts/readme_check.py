@@ -17,11 +17,17 @@ import sys
 from pathlib import Path
 
 from _common import (
+    GPL_COMPATIBLE,
+    PLACEHOLDER_CONTRIBUTORS,
     Report,
+    discouraged_domain,
+    slugify,
+    trademark_hit,
     configure_stdout,
     emit,
     is_version,
     official_validate,
+    version_tuple,
     parse_plugin_header,
     parse_readme,
     read_text,
@@ -54,6 +60,8 @@ def check_readme(
     slug: str = "",
     plugin_dir: Path | None = None,
     max_bytes: int = 10000,
+    header: dict | None = None,
+    current_wp: str = "",
 ) -> Report:
     report = Report("readme.txt")
     parsed = parse_readme(text)
@@ -254,14 +262,6 @@ def check_readme(
             "License header is missing.",
             "Declare a GPL-compatible license, preferably 'GPLv2 or later', in the readme and the plugin header.",
         )
-    elif not re.search(r"gpl|mit|apache|mpl|bsd|lgpl|isc|unlicense", license_value, re.I):
-        report.add(
-            "NOTE",
-            "README-LICENSE",
-            location,
-            f"License '{license_value}' is not obviously GPL-compatible.",
-            "Confirm the license is on the GNU GPL-compatible list and declare the same license in the header.",
-        )
     if not fields.get("License URI"):
         report.add(
             "NOTE",
@@ -349,17 +349,6 @@ def check_readme(
                 "Add a changelog entry for the current release; keep the current major and one major back.",
             )
 
-    if "Upgrade Notice" in sections:
-        notice = "\n".join(sections["Upgrade Notice"])
-        if len(notice) > 300:
-            report.add(
-                "NOTE",
-                "README-UPGRADE",
-                location,
-                f"Upgrade Notice is {len(notice)} characters.",
-                "Keep each upgrade notice at 300 characters or fewer.",
-            )
-
     for section_name, body in sections.items():
         joined = "\n".join(body)
         if LEGAL_CLAIM.search(joined) or ABSOLUTE_CLAIM.search(joined):
@@ -395,10 +384,119 @@ def check_readme(
                 "Disclose affiliate links and link directly to the service, not a redirect or cloaked URL.",
             )
 
+    check_extended(report, parsed, text, location, header or {}, current_wp)
+
     if plugin_dir:
         report.extend(check_screenshots(parsed, plugin_dir, location))
 
     return report
+
+
+# Limits from the WordPress.org readme parser (plugin-directory/readme/class-parser.php).
+SECTION_WORD_LIMITS = {"Frequently Asked Questions": 5000, "FAQ": 5000, "Changelog": 5000, "Change Log": 5000}
+DEFAULT_SECTION_WORDS = 2500
+IGNORED_TAGS = {"plugin", "wordpress"}
+IMPROBABLE_CLAIM = re.compile(
+    r"\b(?:earn|make)\s+(?:thousands|millions|\$\d)|\bguaranteed\s+(?:traffic|rankings?|income|results)\b|"
+    r"\b(?:#1|number one|the best|fastest|only plugin|99(?:\.\d+)?%\s+of)\b",
+    re.I,
+)
+
+
+def check_extended(report: Report, parsed: dict, text: str, location: str, header: dict, current_wp: str) -> None:
+    fields = parsed["fields"]
+    sections = parsed["sections"]
+    name = parsed["name"]
+
+    if name:
+        hit = trademark_hit(slugify(name))
+        if hit and hit[1] != "warn":
+            term, kind = hit
+            where = "begins with" if kind == "begin" else "contains"
+            report.add("BLOCKER", "README-TRADEMARK", location, f"Plugin name '{name}' {where} the restricted term '{term}'.", f"Change the name in the readme and the main file; use '... for {term}' where Plugin Check allows it.")
+        header_name = header.get("Plugin Name", "")
+        if header_name and header_name != name:
+            report.add("FIX", "README-NAME-SYNC", location, f"Readme name '{name}' differs from Plugin Name '{header_name}'.", "Use the same display name in the readme and the main plugin file.")
+
+    tags = split_tags(fields.get("Tags", ""))
+    ignored = [tag for tag in tags if tag.lower() in IGNORED_TAGS]
+    if ignored:
+        report.add("FIX", "README-TAGS", location, f"Tags {', '.join(ignored)} are not permitted and will be ignored.", "Remove 'plugin' and 'wordpress' from Tags; use terms that describe the function.")
+    if "tag1" in [tag.lower() for tag in tags] or "Here is a short description of the plugin" in parsed["short_description"]:
+        report.add("BLOCKER", "README-DEFAULT", location, "The readme still contains template text.", "Replace the template tags and short description with real content; Plugin Check reports this as an error.")
+
+    contributors = [item.strip() for item in fields.get("Contributors", "").split(",") if item.strip()]
+    for contributor in contributors:
+        if contributor.lower() in PLACEHOLDER_CONTRIBUTORS:
+            report.add("BLOCKER", "README-CONTRIBUTORS", location, f"Contributors contains the placeholder '{contributor}'.", "List real, case-sensitive WordPress.org usernames.")
+        elif contributor.lower() == "wordpressdotorg":
+            report.add("FIX", "README-CONTRIBUTORS", location, "Contributors lists 'wordpressdotorg'.", "List only the people who developed the plugin.")
+        elif not re.fullmatch(r"[A-Za-z0-9._@-]+", contributor):
+            report.add("FIX", "README-CONTRIBUTORS", location, f"Contributor '{contributor}' is not a WordPress.org username.", "Use usernames separated by commas, not display names; non-usernames are ignored.")
+
+    donate = fields.get("Donate link", "")
+    if donate:
+        if not re.match(r"^https?://[^\s/]+\.[^\s]+$", donate):
+            report.add("FIX", "README-DONATE", location, f"Donate link '{donate}' is not a valid URL.", "Use an absolute https:// URL or remove the field.")
+        elif discouraged_domain(donate):
+            report.add("BLOCKER", "README-DONATE", location, f"Donate link uses the placeholder domain '{discouraged_domain(donate)}'.", "Use a real donation URL or remove the field.")
+
+    license_value = fields.get("License", "")
+    if license_value and not GPL_COMPATIBLE.search(license_value):
+        report.add("FIX", "README-LICENSE-ID", location, f"License '{license_value}' is not recognized as GPL-compatible.", "Use an SPDX-style GPL-compatible identifier such as 'GPLv2 or later' or 'GPL-2.0-or-later'.")
+    header_license = header.get("License", "")
+    if license_value and header_license and license_value.strip().lower() != header_license.strip().lower():
+        report.add("BLOCKER", "README-LICENSE-SYNC", location, f"Readme license '{license_value}' differs from header license '{header_license}'.", "Declare one license for your own code, identical in the readme and the header.")
+    for field in ("Requires at least", "Requires PHP"):
+        if fields.get(field) and header.get(field) and fields[field] != header[field]:
+            report.add("FIX", "README-REQUIRES-SYNC", location, f"Readme {field} '{fields[field]}' differs from header '{header[field]}'.", f"Use the same {field} in both files; Plugin Check reports a mismatch.")
+    if header.get("Tested up to"):
+        report.add("FIX", "HEADER-TESTED", location, "The main plugin file declares 'Tested up to'.", "Keep 'Tested up to' only in readme.txt.")
+
+    for section, body in sections.items():
+        words = len(re.findall(r"\S+", "\n".join(body)))
+        limit = SECTION_WORD_LIMITS.get(section, DEFAULT_SECTION_WORDS)
+        if words > limit:
+            report.add("FIX", "README-SECTION-LENGTH", f"{location} (== {section} ==)", f"Section has {words} words; the parser truncates it at {limit}.", "Shorten the section; move long documentation to your site and old changelog entries to changelog.txt.")
+        if IMPROBABLE_CLAIM.search("\n".join(body)):
+            report.add("NOTE", "README-SUPERLATIVE", f"{location} (== {section} ==)", f"Unverifiable claim: '{IMPROBABLE_CLAIM.search(chr(10).join(body)).group(0)}'.", "Remove superlatives and improbable promises, or cite current, reproducible evidence.")
+
+    if "Upgrade Notice" in sections:
+        current_version = ""
+        notices: dict[str, list[str]] = {}
+        for line in sections["Upgrade Notice"]:
+            heading = re.match(r"^\s*=\s*(.*?)\s*=\s*$", line)
+            if heading:
+                current_version = heading.group(1)
+                continue
+            notices.setdefault(current_version, []).append(line)
+        for version, body in notices.items():
+            notice = " ".join(item.strip() for item in body if item.strip())
+            if len(notice) > 300:
+                report.add("FIX", "README-UPGRADE", location, f"Upgrade notice for '{version or 'unversioned'}' is {len(notice)} characters.", "Keep each upgrade notice at 300 characters or fewer.")
+
+    english_sample = parsed["short_description"] + " " + " ".join(sections.get("Description", [])[:20])
+    letters = re.findall(r"[^\W\d_]", english_sample)
+    if letters:
+        non_latin = sum(1 for char in letters if ord(char) > 0x24F)
+        if non_latin / len(letters) > 0.3:
+            report.add("FIX", "README-LANGUAGE", location, "The short description or description is mostly not in English.", "Write readme.txt in English; translations come from translate.wordpress.org. Plugin Check reports non-English readmes.")
+
+    for section in ("Description", "Frequently Asked Questions", "Installation"):
+        body = "\n".join(sections.get(section, []))
+        if re.search(r"https?://(?:[^/\s]+\.)?(?:bit\.ly|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|cutt\.ly|rb\.gy|shorturl\.at|tiny\.cc|v\.gd)\b", body):
+            report.add("FIX", "README-SHORT-URL", f"{location} (== {section} ==)", "URL shortener in the readme.", "Use full URLs; affiliate links must point directly to the service.")
+
+    tested = fields.get("Tested up to", "")
+    if tested and current_wp and version_tuple(tested) and version_tuple(current_wp):
+        tested_major = version_tuple(tested)[:2]
+        current_major = version_tuple(current_wp)[:2]
+        major, minor = (list(current_major) + [0, 0])[:2]
+        next_major = (major, minor + 1) if minor < 9 else (major + 1, 0)
+        if tested_major > next_major:
+            report.add("FIX", "README-TESTED-FUTURE", location, f"Tested up to {tested} is above the next WordPress release after {current_wp}.", "Use the current release, or the next one only while it is in release candidate. Plugin Check reports a higher value as an error.")
+        elif tested_major < current_major:
+            report.add("FIX", "README-TESTED-OLD", location, f"Tested up to {tested} is below the current WordPress {current_wp}.", "Test with the current release and update Tested up to. Plugin Check reports this as an error for new submissions (upload fails) and a warning for approved plugins, which also drop out of search.")
 
 
 def check_screenshots(parsed: dict, plugin_dir: Path, location: str) -> list:
@@ -455,7 +553,8 @@ def main() -> int:
     parser.add_argument("--plugin-header", default="", help="Path to the main plugin file to read Version.")
     parser.add_argument("--slug", default="", help="Plugin slug, used for name and slug hints.")
     parser.add_argument("--plugin-dir", default="", help="Plugin directory, used to compare screenshots.")
-    parser.add_argument("--online", action="store_true", help="Also submit to the official WordPress.org validator.")
+    parser.add_argument("--online", action="store_true", help="Also submit to the official WordPress.org validator and read the current WordPress version.")
+    parser.add_argument("--wp-version", default="", help="Current WordPress version, for example 7.2, to check Tested up to offline.")
     parser.add_argument("--max-bytes", type=int, default=10000, help="Readme size warning threshold.")
     parser.add_argument("--json", action="store_true", help="Print JSON.")
     parser.add_argument("--strict", action="store_true", help="Exit 2 when a FIX remains and no BLOCKER exists.")
@@ -474,9 +573,13 @@ def main() -> int:
         location = str(path)
 
     plugin_version = args.plugin_version
-    if not plugin_version and args.plugin_header:
+    header: dict = {}
+    if args.plugin_header:
         header = parse_plugin_header(read_text(Path(args.plugin_header)))
-        plugin_version = header.get("Version", "")
+        plugin_version = plugin_version or header.get("Version", "")
+    current_wp = args.wp_version
+    if not current_wp and args.online:
+        current_wp = latest_wordpress_version()
 
     plugin_dir = Path(args.plugin_dir) if args.plugin_dir else (path.parent if path else None)
     report = check_readme(
@@ -486,6 +589,8 @@ def main() -> int:
         slug=args.slug,
         plugin_dir=plugin_dir,
         max_bytes=args.max_bytes,
+        header=header,
+        current_wp=current_wp,
     )
 
     if args.online:
@@ -535,10 +640,23 @@ def main() -> int:
     scope = (
         f"Readme: {location}; size: {len(text.encode('utf-8'))} bytes; "
         f"name: {parsed_name(text)}; stable tag: {parse_readme(text)['fields'].get('Stable tag', 'missing')}; "
-        f"plugin version: {plugin_version or 'not supplied'}; online validator: "
+        f"plugin version: {plugin_version or 'not supplied'}; current WordPress: {current_wp or 'not supplied'}; online validator: "
         f"{'run' if args.online else 'not run'}."
     )
     return emit(report, scope, as_json=args.json, strict=args.strict)
+
+
+def latest_wordpress_version(timeout: int = 20) -> str:
+    """Read the current WordPress release from the public version-check API."""
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen("https://api.wordpress.org/core/version-check/1.7/", timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        return str(data["offers"][0]["current"])
+    except Exception:  # noqa: BLE001 - network evidence is optional
+        return ""
 
 
 def parsed_name(text: str) -> str:

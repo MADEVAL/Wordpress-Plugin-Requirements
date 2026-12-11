@@ -2,6 +2,26 @@
 
 All notable changes to WordPress Plugin Requirements are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Upload-gate rules from the WordPress.org upload handler: 2FA, working email, required `Description`/`Version`/`License`, digits-only `Version`, distinct `Plugin URI` and `Author URI`, slug length, reserved slugs, refused file types.
+- The exact Plugin Check command the upload form runs, the `ERROR` versus `ERROR_LOW_SEVERITY` verdict, and a map from every `plugin_repo` check to the local rule IDs.
+- The Plugin Check trademark list, reserved slugs, discouraged domains, offloading hosts, URL shorteners, core library files, and placeholder contributors as shared constants.
+- `plugin_scan.py`: about 40 new static rules, REST `permission_callback` analysis, Plugin Check `file_type` rules, `block.json` checks, full header validation, trademark findings, and every match per rule instead of the first.
+- `readme_check.py`: Plugin Check readme rules (template text, placeholder contributors, donate link, license identifier and sync, requirement sync, section word limits, ignored tags, per-version upgrade notice, English check, URL shorteners) and `Tested up to` against the current release via `--wp-version` or `--online`.
+- `svn_check.py`: tag `Version` against tag name, missing stable tag folder, asset file-name rules.
+- `preflight.py`: readme checks now run on zips; `--wp-version`.
+- `tests/test_coverage.py`: one planted violation per rule must fire; a clean plugin must produce no `BLOCKER` or `FIX`.
+- Reviewer-handbook rules, validator classification from source, adoption and closure details, and eval cases E-30 to E-35, R-11, R-12.
+
+### Fixed
+
+- The header template in `references/submission.md` recommended `Update URI` and `example.com` URIs; Plugin Check reports both.
+- Readme checks were skipped for zip input in `preflight.py`.
+- Hidden and VCS folders were invisible to the scanner.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

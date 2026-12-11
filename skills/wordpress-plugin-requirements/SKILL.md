@@ -20,7 +20,7 @@ This skill is a gate. It audits a plugin against the requirements, prepares the 
 
 The skill is not legal advice and cannot promise approval. WordPress.org may change the rules, reject a plugin for a reason that is not listed, or patch a plugin for public safety.
 
-Core sources, checked 2026-12-04:
+Core sources, checked 2026-12-11:
 
 - [Add your plugin](https://wordpress.org/plugins/developers/add/)
 - [Using the WordPress.org MCP Server](https://developer.wordpress.org/plugins/wordpress-org/using-the-mcp-server/)
@@ -38,6 +38,8 @@ Core sources, checked 2026-12-04:
 - [Previews and Blueprints](https://developer.wordpress.org/plugins/wordpress-org/previews-and-blueprints/)
 - [Special User Roles and Capabilities](https://developer.wordpress.org/plugins/wordpress-org/special-user-roles-capabilities/)
 - [Take Over an Existing Plugin](https://developer.wordpress.org/plugins/wordpress-org/take-over-an-existing-plugin/)
+- [Plugin Review Team handbook](https://make.wordpress.org/plugins/handbook/)
+- [Plugin Check source](https://github.com/WordPress/plugin-check) and the WordPress.org upload handler, readme parser, and validator in the meta repository
 
 Re-check the full source list in `references/guidelines.md` before every submission or directory operation. Rules change without notice.
 
@@ -84,7 +86,7 @@ Audit the release artifact, not the source tree. A clean repository is not evide
 2. **Run the nine-step audit** in `references/audit.md`: map, zip inspection, static surface, external calls, personal data, money and locks, privileged actions, runtime checks, report.
 3. **Check every guideline.** Walk G1-G18 in `references/guidelines.md`. A skipped guideline is `not_checked`, never "passes".
 4. **Trace claims.** Every number, "compliant", "secure", "fastest", or "no data leaves the server" is a finding until it is provable. Use the rewrite rules in `references/audit.md`.
-5. **Run the tools.** Run Plugin Check on the release zip when WP-CLI is available. Run the bundled scripts: `python scripts/readme_check.py readme.txt --plugin-version <version> --online`, `python scripts/plugin_scan.py <zip-or-dir> --slug <slug>`, and `python scripts/svn_check.py <svn-checkout> --slug <slug>`. Record every command and result.
+5. **Run the tools.** Start with `python scripts/preflight.py <zip> --slug <slug> --wp-version <current>` (or `--online`). Then run Plugin Check with the WordPress.org gate flags from `references/review.md` when WP-CLI is available; any `ERROR` blocks the upload. Run `python scripts/svn_check.py <svn-checkout> --slug <slug>` for a live plugin. Confirm each script finding at the cited line before reporting it. Record every command and result.
 6. **Report** in the Output Contract format.
 
 ### prepare
@@ -118,10 +120,10 @@ The package ships `scripts/` with Python 3.9+ and no third-party dependencies. T
 
 | Command | Use |
 |---|---|
-| `python scripts/preflight.py <source> --slug <slug> --prefix <prefix>` | Run the relevant checks on a plugin, zip, or SVN checkout |
-| `python scripts/readme_check.py readme.txt --plugin-version <version> --online` | Local readme rules plus the official validator |
-| `python scripts/plugin_scan.py <zip-or-dir> --slug <slug> --prefix <prefix>` | Headers, zip hygiene, static patterns, prefixes, external hosts |
-| `python scripts/svn_check.py <svn-checkout> --slug <slug>` | `trunk/`, `tags/`, `assets/`, tag readmes, image dimensions |
+| `python scripts/preflight.py <source> --slug <slug> --prefix <prefix> --wp-version <current>` | Run the relevant checks on a plugin, zip, or SVN checkout |
+| `python scripts/readme_check.py readme.txt --plugin-version <version> --online` | Local readme rules, Plugin Check readme rules, and the official validator |
+| `python scripts/plugin_scan.py <zip-or-dir> --slug <slug> --prefix <prefix>` | Upload-gate header rules, trademarks, reserved slugs, file types, static patterns, REST permissions, blocks, prefixes, external hosts |
+| `python scripts/svn_check.py <svn-checkout> --slug <slug>` | `trunk/`, `tags/`, tag `Version` against tag name, missing stable tag, asset names and dimensions |
 
 Use `--json` for machine-readable output and `--strict` to fail on `FIX`. A clean script run is not a pass; Plugin Check and a clean WordPress install remain required. Usage and limits are in `scripts/README.md`.
 
@@ -204,6 +206,8 @@ Stop and report before continuing when any of these is present. Detail is in `re
 - Executable code, updates, or premium versions from outside WordPress.org.
 - Bundled WordPress core libraries, or a custom update checker.
 - `ALLOW_UNFILTERED_UPLOADS`, HEREDOC or NOWDOC, PHP short tags.
+- An `Update URI` header, or a direct include of `wp-load.php`, `wp-config.php`, or `wp-blog-header.php`.
+- An upload-gate failure: missing `Description`, `Version`, or `License`; a non-numeric `Version`; `Plugin URI` equal to `Author URI`; a slug under 5 characters, reserved, or with a restricted trademark term; `.git`, `.sh`, `.phar`, or archives in the zip; any Plugin Check `ERROR` with the WordPress.org gate flags.
 - A legal-compliance claim, or a claim that no data leaves the server.
 - Readme that fails the validator, or `Stable tag` not equal to `Version`.
 - A plugin display name containing `WordPress` or `Plugin`; the readme validator treats both as fatal restricted terms.
@@ -235,10 +239,10 @@ Stop and report before continuing when any of these is present. Detail is in `re
 | File | Contents |
 |---|---|
 | `references/guidelines.md` | Hard rejects, all 18 Detailed Plugin Guidelines, developer conduct, source list |
-| `references/submission.md` | Submission mechanics, slug, headers, readme.txt, SVN, assets |
+| `references/submission.md` | Submission mechanics, upload gate, reserved and trademarked slugs, headers, readme.txt, SVN, assets |
 | `references/validator.md` | Official readme validator behavior, fatal/warning/note mapping, local script |
 | `references/security.md` | Security checklist, compatibility, i18n, privacy |
-| `references/review.md` | Admin and monetization rules, block plugins, automated security review, Plugin Check, review lifecycle |
+| `references/review.md` | Admin and monetization rules, block plugins, automated security review, Plugin Check gate and check map, reviewer checklist, review lifecycle |
 | `references/maintenance.md` | Roles, ownership, transfers, adoption, closure, alerts, forums, search, security reports, Block Directory |
 | `references/audit.md` | Nine-step audit, legal claim rewrite, final pre-submit checklist |
 | `scripts/README.md` | Usage, limits, and exit codes for the preflight scripts |

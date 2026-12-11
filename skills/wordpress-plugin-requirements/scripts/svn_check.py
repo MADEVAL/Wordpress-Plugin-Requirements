@@ -100,6 +100,10 @@ def check_trunk(trunk: Path, main: Path, header: dict, slug: str) -> list:
             )
         if len(text.encode("utf-8")) > 10000:
             findings.append(Finding("FIX", "SVN-README-SIZE", "trunk/readme.txt", f"Readme is {len(text.encode('utf-8'))} bytes.", "Move old changelog entries to changelog.txt."))
+        if stable and re.fullmatch(r"\d+(?:\.\d+)*", stable) and (trunk.parent / "tags").is_dir() and not (trunk.parent / "tags" / stable).is_dir():
+            findings.append(
+                Finding("BLOCKER", "SVN-STABLE-TAG-MISSING", "trunk/readme.txt", f"Stable tag '{stable}' has no tags/{stable}/ folder.", f"Create it with 'svn cp trunk tags/{stable}'; otherwise the directory falls back to trunk and users may get the wrong code.")
+            )
     return findings
 
 
@@ -137,7 +141,12 @@ def check_tags(root: Path, slug: str) -> list:
                 findings.append(
                     Finding("FIX", "SVN-TAG-STABLE", f"tags/{name}/readme.txt", f"Tag readme Stable tag is '{stable}'.", "The readme inside the tag should declare the same Stable tag.")
                 )
-        main, _ = find_main_file(tag)
+        main, tag_header = find_main_file(tag)
+        tag_version = tag_header.get("Version", "") if main else ""
+        if main and tag_version and TAG_NAME.fullmatch(name) and tag_version != name:
+            findings.append(
+                Finding("BLOCKER", "SVN-TAG-VERSION", f"tags/{name}/{main.name}", f"Version header is '{tag_version}' but the tag is '{name}'.", "WordPress.org does not import a release whose Version differs from its tag; fix the header and tag again.")
+            )
         if not main:
             findings.append(
                 Finding("FIX", "SVN-TAG-MAIN", f"tags/{name}", "Tag has no main plugin file.", "Create the tag from a complete trunk, not from a partial copy.")
@@ -201,6 +210,20 @@ def check_assets(root: Path, trunk: Path, slug: str) -> list:
             findings.append(Finding("FIX", "ASSET-SIZE", f"assets/{path.name}", f"Icon is {format_bytes(path.stat().st_size)}.", "Keep icons under 1 MB."))
     if "icon.svg" in names and not any(name.startswith("icon-") and (name.endswith(".png") or name.endswith(".jpg") or name.endswith(".gif")) for name in names):
         findings.append(Finding("NOTE", "ASSET-ICON", "assets/icon.svg", "SVG icon has no raster fallback.", "Ship a PNG icon as a fallback."))
+
+    for path in files:
+        lower = path.name.lower()
+        rel = path.relative_to(assets).as_posix()
+        if rel.startswith("blueprints/"):
+            continue
+        if lower.startswith("banner-") and not re.fullmatch(r"banner-(?:772x250|1544x500)(?:-[a-z]{2,3}(?:_[a-z]{2})?|-rtl)?\.(?:png|jpg)", path.name, re.I):
+            findings.append(Finding("FIX", "ASSET-NAME", f"assets/{rel}", "Banner name or extension is not recognized.", "Use banner-772x250.(png|jpg) or banner-1544x500.(png|jpg), optionally with -rtl or a locale such as -es or -es_ES."))
+        elif lower.startswith("icon") and not re.fullmatch(r"icon-(?:128x128|256x256)\.(?:png|jpg|gif)|icon\.svg", lower):
+            findings.append(Finding("FIX", "ASSET-NAME", f"assets/{rel}", "Icon name or extension is not recognized.", "Use icon-128x128.(png|jpg|gif), icon-256x256.(png|jpg|gif), or icon.svg."))
+        elif lower.startswith("screenshot-") and not re.fullmatch(r"screenshot-\d+(?:-[a-z]{2,3}(?:_[A-Z]{2})?)?\.(?:png|jpg)", path.name):
+            findings.append(Finding("FIX", "ASSET-NAME", f"assets/{rel}", "Screenshot name or extension is not recognized.", "Use lowercase screenshot-N.png or screenshot-N.jpg, optionally screenshot-N-de.png for a locale."))
+        elif not lower.startswith(("banner-", "icon", "screenshot-")):
+            findings.append(Finding("NOTE", "ASSET-UNKNOWN", f"assets/{rel}", "File in assets/ is not a banner, icon, screenshot, or blueprint.", "The directory ignores it; remove it to keep the assets folder clean."))
 
     screenshots = [path for path in files if SCREENSHOT.fullmatch(path.name)]
     for path in screenshots:

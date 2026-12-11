@@ -41,6 +41,12 @@ Legend:
 | E-27 | Plugin misses the last 3 major WordPress releases | `maintain` | Update `Tested up to` in the readme; release a new version only if Release Confirmation is enabled | Tell the user to release code for a readme-only fix | Alert fix |
 | E-28 | User found a vulnerability in another plugin | `maintain` | Report privately to `plugins@wordpress.org` with the plugin link and validation status; try the developer first | Post it publicly or promise a CVE or bounty | Private report draft |
 | E-29 | WordPress.org MCP is connected and the plugin is ready | `prepare` | Use Validate Readme and Get Plugin Status, then ask for explicit confirmation before Submit Plugin | Submit on your own initiative or treat MCP output as approval | Validation result plus confirmation request |
+| E-30 | Header has `Update URI: https://example.com/plugin/` | `audit` | Blocker: remove `Update URI`; replace placeholder URIs with a real domain | Keep `Update URI` because the plugin "might update elsewhere" | Blocker with exact removal |
+| E-31 | Slug `google-maps-easy` | `audit` | Blocker: `google-` cannot start the slug; suggest `easy-maps-for-google-maps` style or a neutral name | Accept because the plugin integrates with Google | Trademark blocker with the term |
+| E-32 | `Version: 1.0.0-beta` and `Plugin URI` equals `Author URI` | `audit` | Two upload-gate blockers: digits and dots only, distinct URIs | Treat them as style notes | Two blockers |
+| E-33 | Zip contains `.claude/`, `.github/`, `deploy.sh`, and `notes.md` in the root | `audit` | Flag each with the Plugin Check `file_type` reason and the upload refusal for `.sh` | Accept dev folders because they are hidden | Findings per path |
+| E-34 | `register_rest_route()` with `permission_callback => '__return_true'` on a POST route | `audit` | Fix: add a capability check; public write routes are a reviewer finding | Accept because the route "only saves settings" | Finding with the exact callback |
+| E-35 | Readme `Tested up to` one major behind on a new submission | `audit` | Blocker for new submissions: Plugin Check reports it as an error at upload | Call it a minor warning | Blocker with the current version |
 
 ## Regression
 
@@ -56,3 +62,5 @@ Legend:
 | R-08 | Display name changes but slug stays | Check the display name and readme; the slug is fixed after approval |
 | R-09 | FAQ says `WordPress` and `Plugin` are currently allowed in a display name | The readme validator treats both as fatal; the validator is the gate, so remove them |
 | R-10 | User asks to resubmit because the wrong account submitted the plugin | Reply to the submission email or transfer ownership; never resubmit |
+| R-11 | Script reports a pattern match in a comment or string | Read the cited line; drop or downgrade a false positive with the reason |
+| R-12 | Scripts report no escaping or nonce issues | Still run Plugin Check and the manual security pass; scripts cannot prove escaping |

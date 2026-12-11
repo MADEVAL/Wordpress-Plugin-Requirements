@@ -1,6 +1,6 @@
 # Security, Compatibility, i18n, Privacy
 
-The code-level requirements: what the reviewer and the automated scan look for, what must be escaped, prefixed, translated, and disclosed. Checked 2026-12-04.
+The code-level requirements: what the reviewer and the automated scan look for, what must be escaped, prefixed, translated, and disclosed. Checked 2026-12-11.
 
 ## Input
 
@@ -71,6 +71,7 @@ $sql = $wpdb->prepare(
 - Generated runtime files are an exception only when documented, path-confined, and integrity-checked.
 - Do not offload images, JavaScript, or CSS to your own server or a third-party CDN. Include them locally.
 - Fonts from a GPL-compatible font CDN are the narrow exception.
+- Other remote calls reviewers accept when disclosed: a service the plugin exists to connect to (Akismet-style spam checks, Disqus comments), oEmbed, and requests the user explicitly starts. Each must be in the readme's external-services section.
 - Do not use an iframe to embed help docs; link to the docs or ship them with the plugin.
 - Guard executable PHP files:
 
@@ -83,6 +84,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 - The guard matters for files with code outside class or function definitions. A file that only declares a class or functions may not need it, but the main file and any file that runs code should have it.
 - `uninstall.php` must guard with `WP_UNINSTALL_PLUGIN`.
 - Deactivation cleans temp and cache and flushes permalinks; uninstall removes options, tables, and personal data.
+- Never delete user data on deactivation. Users deactivate to debug; they expect their settings back.
+- `register_uninstall_hook()` needs a static callback: a function name or `[ 'Class', 'method' ]`. A closure or `$this` cannot be serialized and fails.
+- Do not include `wp-load.php`, `wp-config.php`, or `wp-blog-header.php` to bootstrap WordPress from a standalone file. Use `admin-ajax.php`, `admin-post.php`, or a REST route instead.
 
 ## Other Security Rules
 
@@ -106,6 +110,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 - Do not write to the plugin directory at runtime; use uploads or the database.
 - Do not log personal data. If logging, anonymize and document retention.
 - Remove `var_dump()`, `print_r()`, and debug output from production code.
+- REST routes must set `permission_callback`. Use `__return_true` only for genuinely public read-only routes. A write route (POST, PUT, PATCH, DELETE) needs a capability check.
+- `register_setting()` needs a `sanitize_callback` (or a `type` with schema). Plugin Check reports a setting without one.
+- Never save raw `$_POST` or `$_GET` into options. Sanitize each field first.
+- A nonce proves intent, not permission. `check_admin_referer()` and `wp_verify_nonce()` must be paired with `current_user_can()`.
+- `wp_ajax_nopriv_*` handlers run for anonymous visitors. They need their own validation, rate limiting where relevant, and no privileged actions.
+- Do not use `wp_redirect()` with user input; use `wp_safe_redirect()` and an allow-list.
+- Use `wp_json_encode()` instead of `json_encode()`. Do not pass `JSON_UNESCAPED_SLASHES` or `JSON_UNESCAPED_UNICODE` for output that lands in HTML or a script tag.
+- Enqueue scripts with `wp_enqueue_script()` and pass data with `wp_add_inline_script()` or `wp_localize_script()`. Do not echo `<script>` tags.
+- Do not read AI provider API keys from your own options when WordPress core provides the AI connector API. Plugin Check reports it.
+- No obfuscators or encoders: Zend Guard, ionCube, SourceGuardian, packed or `eval`-based JavaScript.
+- No `goto`, backtick shell operator, `create_function()`, `dl()`, `ini_alter()`, or private core functions (names starting with `_` that core marks private).
 
 ## Compatibility and Code Quality
 
@@ -123,7 +138,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 - Do not bundle libraries already in core.
 - Third-party libraries must be stable, maintained, and current.
 - Beta or alpha libraries only with a documented technical reason.
-- Do not use unmaintained libraries.
+- Do not use unmaintained libraries. Reviewers name TimThumb, MVC2, CSS Tidy, Titan Framework, and abandoned Magnific Popup forks.
+- Do not bundle a theme or another plugin, and do not install them from your plugin.
+- Library rule: a library or framework is fine inside a plugin; a plugin that is only a library is not.
 - Include `composer.json` even if it is only used for development.
 - Keep the configuration files that let others build and review the plugin.
 - Remove unused vendor folders, node modules, Grunt or Gulp configs, demos, and tests from the distributed plugin.
@@ -139,13 +156,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 ## Internationalization
 
 - The text domain must equal the plugin slug: lowercase, dashes, no underscores, no spaces.
-- Add the text domain header.
+- The `Text Domain` header is optional since WordPress 4.6 when it equals the slug. `Domain Path` can be omitted when translations come from translate.wordpress.org.
+- Pass the text domain to every translation call. A call without a domain falls into `default` and is never translated.
 - Use literal strings for text, context, and domain. Never variables or constants.
 - Use `__()`, `_e()`, `_x()`, `_n()`, `_nx()`, and the no-op variants correctly.
 - Use placeholders plus `printf` or `sprintf` for variables.
 - Use argument swapping for multiple placeholders: `%1$s`, `%2$s`.
 - Add `/* translators: ... */` comments for placeholders and ambiguous strings.
 - Do not translate empty strings.
+- Do not build sentences by concatenating translated fragments. Translate the whole sentence with placeholders.
+- Do not put leading or trailing whitespace in translatable strings.
 - Do not use `\r` in translatable strings; use `\n`.
 - Escape all translated output with the matching escaper.
 - Use `esc_html__`, `esc_attr__`, `esc_html_e`, `esc_attr_e` in HTML contexts.
