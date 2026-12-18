@@ -167,7 +167,9 @@ PATTERNS = [
     ("PHP-I18N-VAR-DOMAIN", r"\b(?:__|_e|_x|_ex|_n|_nx|esc_html__|esc_html_e|esc_html_x|esc_attr__|esc_attr_e|esc_attr_x)\s*\([^;]*,\s*\$\w+\s*\)", "FIX", "Use a literal text domain equal to the slug; the translation parser cannot read variables."),
     ("PHP-I18N-VAR-TEXT", r"\b(?:__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)\s*\(\s*\$\w+", "FIX", "Translate literal strings and use placeholders with printf()/sprintf() for dynamic values."),
     ("PHP-I18N-NO-DOMAIN", r"\b(?:__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)\s*\(\s*'[^']*'\s*\)", "FIX", "Pass the text domain (the slug) to every gettext call."),
-    ("PHP-TEXTDOMAIN-LOAD", r"\bload_plugin_textdomain\s*\(", "NOTE", "Not needed for WordPress.org plugins since WordPress 4.6; Plugin Check reports it as discouraged."),
+    ("PHP-TEXTDOMAIN-LOAD", r"\bload_plugin_textdomain\s*\(", "FIX", "Remove load_plugin_textdomain() from a WordPress.org plugin; language packs load automatically. Omit Domain Path and bundled translation files."),
+    ("PHP-ADMIN-NOTICE-SCOPE", r"add_action\s*\(\s*['\"]admin_notices['\"]", "NOTE", "Audit admin_notices: render only on plugin screens, check capability, keep dismissible and self-resolving; site-wide notices trigger G11."),
+    ("PHP-ADMIN-DASHBOARD-WIDGET", r"\bwp_add_dashboard_widget\s*\(", "NOTE", "Dashboard widgets must be opt-in and off by default, informational, and non-promotional; default-on widgets trigger G11."),
     ("PHP-DATE", r"(?<![\w>$:])date\s*\(", "NOTE", "Use gmdate() or wp_date(); date() is affected by runtime timezone changes."),
     ("PHP-ALT-FUNC", r"\b(?:strip_tags|parse_url|unlink|rmdir|is_writable|is_writeable|fopen|fclose|fread|fwrite|file_get_contents\s*\(\s*['\"]https?:)\s*\(", "NOTE", "Prefer wp_strip_all_tags(), wp_parse_url(), wp_delete_file(), WP_Filesystem, or the HTTP API; Plugin Check reports alternative functions."),
     ("PHP-NONCE-ONLY", r"\bcheck_admin_referer\s*\(", "NOTE", "A nonce is not authorization; pair it with current_user_can()."),
@@ -238,7 +240,10 @@ def scan_source(source: Path, slug: str, prefix: str, folder_is_slug: bool = Tru
     report.extend(check_uninstall(plugin_root, files))
     report.extend(check_guards(plugin_root, files, main))
     report.extend(check_prefix(plugin_root, files, prefix))
+    report.extend(check_data_prefix(plugin_root, files, prefix))
     report.extend(check_static(plugin_root, files))
+    report.extend(check_declared_urls(plugin_root, files, slug))
+    report.extend(check_bundled_libraries(plugin_root, files))
     report.extend(check_images(plugin_root, files))
 
     if temp_dir:
@@ -685,6 +690,8 @@ def check_file_types(root: Path) -> list:
                 findings.append(Finding("BLOCKER", "FILE-CORE-LIBRARY", rel, "File looks like a library WordPress core already ships.", "Remove the copy and enqueue the core handle (jquery, jquery-ui-*, backbone, underscore, lodash, moment, codemirror, and so on) or use the core PHP class."))
             if rel_dir == Path(".") and suffix == ".md" and lower not in ALLOWED_ROOT_MD:
                 findings.append(Finding("FIX", "FILE-ROOT-MD", rel, "Unexpected Markdown file in the plugin root.", "Keep only README.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, or LICENSE.md in the root; move or remove the rest."))
+            if suffix in {".po", ".mo", ".pot"} or lower.endswith(".l10n.php"):
+                findings.append(Finding("FIX", "I18N-BUNDLED-FILES", rel, "Bundled translation file in the package.", "Remove .po, .mo, .pot, and .l10n.php files; WordPress.org manages translations through translate.wordpress.org language packs. Remove load_plugin_textdomain() and Domain Path when no language folder ships."))
             if suffix and suffix not in EXPECTED_SUFFIXES and suffix not in APPLICATION_SUFFIXES and suffix not in UPLOAD_REFUSED_SUFFIXES and not name.startswith(".") and suffix not in {".log", ".sql", ".sqlite", ".db", ".env", ".htpasswd"}:
                 findings.append(Finding("NOTE", "FILE-UNUSUAL", rel, f"Unusual file type '{suffix}'.", "Reviewers ask about files that are not code, text, media, or data; remove it unless it is needed at runtime."))
     return findings
@@ -801,6 +808,16 @@ def check_prefix(root: Path, files: list[Path], prefix: str) -> list:
         )
         return findings
     lowered = prefix.lower()
+    if len(prefix) < 4:
+        findings.append(
+            Finding(
+                "FIX",
+                "PREFIX-SHORT",
+                str(root),
+                f"Prefix '{prefix}' is shorter than 4 characters.",
+                "Use a unique 4-6+ character prefix for all globals and stored data; automated review flags short prefixes such as bb_.",
+            )
+        )
     patterns = [
         (re.compile(r"^function\s+([A-Za-z_]\w*)", re.M), "function"),
         (re.compile(r"^(?:final\s+|abstract\s+)?class\s+([A-Za-z_]\w*)", re.M), "class"),
@@ -836,6 +853,143 @@ def check_prefix(root: Path, files: list[Path], prefix: str) -> list:
                         f"Prefix the {kind} or move it into a namespace or class.",
                     )
                 )
+    return findings
+
+
+def check_data_prefix(root: Path, files: list[Path], prefix: str) -> list:
+    """Check literal option, transient, and meta keys written by the plugin."""
+    from _common import Finding
+
+    findings: list[Finding] = []
+    if not prefix:
+        return findings
+    lowered = prefix.lower()
+    option_patterns = [
+        re.compile(rf"\b({name})\s*\(\s*(['\"])([^'\"]+)\2")
+        for name in (
+            "set_transient",
+            "update_option",
+            "add_option",
+            "update_site_option",
+            "set_site_transient",
+        )
+    ]
+    meta_pattern = re.compile(
+        r"\b((?:update|add)_(?:post|term|user)_meta)\s*\([^,]+,\s*(['\"])([^'\"]+)\2"
+    )
+    for path in files:
+        if path.suffix.lower() != ".php" or "vendor" in path.relative_to(root).parts:
+            continue
+        text = read_text(path)
+        rel = str(path.relative_to(root))
+        seen: set[tuple[str, str]] = set()
+        matches: list[tuple[str, str, int]] = []
+        for pattern in option_patterns:
+            for match in pattern.finditer(text):
+                matches.append((match.group(1), match.group(3), match.start()))
+        for match in meta_pattern.finditer(text):
+            matches.append((match.group(1), match.group(3), match.start()))
+        for function, key, offset in matches:
+            name = key.lstrip("_").lower()
+            if name.startswith(lowered) or (function, key) in seen:
+                continue
+            seen.add((function, key))
+            line = text[:offset].count("\n") + 1
+            findings.append(
+                Finding(
+                    "FIX",
+                    "PREFIX-DATA",
+                    f"{rel}:{line}",
+                    f"{function}() stores key '{key}' without the plugin prefix '{prefix}'.",
+                    f"Rename the key to start with '{prefix}' (or an underscore plus the prefix for meta) before submission; prefix stored data is a review requirement.",
+                )
+            )
+    return findings
+
+
+def check_declared_urls(root: Path, files: list[Path], slug: str) -> list:
+    """Flag WordPress.org support, plugin, and review URLs for another slug."""
+    from _common import Finding
+
+    findings: list[Finding] = []
+    if not slug:
+        return findings
+    pattern = re.compile(
+        r"https?://(?:www\.)?(?:wordpress\.org|w\.org)/(?:support/plugin|plugins?)/([a-z0-9-]+)",
+        re.I,
+    )
+    seen: set[tuple[str, str]] = set()
+    for path in files:
+        if path.suffix.lower() not in {".php", ".txt", ".md", ".html", ".htm"}:
+            continue
+        if "vendor" in path.relative_to(root).parts:
+            continue
+        rel = str(path.relative_to(root))
+        text = read_text(path)
+        for match in pattern.finditer(text):
+            found = match.group(1).lower()
+            if found == slug.lower():
+                continue
+            url = match.group(0)
+            if (rel, url) in seen:
+                continue
+            seen.add((rel, url))
+            line = text[: match.start()].count("\n") + 1
+            findings.append(
+                Finding(
+                    "FIX",
+                    "URL-SLUG-MISMATCH",
+                    f"{rel}:{line}",
+                    f"WordPress.org URL points to slug '{found}', expected '{slug}': {compact(url, 160)}",
+                    f"Point support and review links to {slug}; template-copied links for another plugin are a review finding.",
+                )
+            )
+    return findings
+
+
+def check_bundled_libraries(root: Path, files: list[Path]) -> list:
+    """Record detected third-party library versions for a freshness check."""
+    from _common import Finding
+
+    findings: list[Finding] = []
+    patterns = [
+        ("Chart.js", re.compile(r"Chart\.js v([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("JSZip", re.compile(r"JSZip v([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("DataTables", re.compile(r"DataTables ([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("Buttons", re.compile(r"Buttons ([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("FixedHeader", re.compile(r"FixedHeader ([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("Responsive", re.compile(r"Responsive ([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("Font Awesome Free", re.compile(r"Font Awesome Free ([0-9]+\.[0-9]+\.[0-9]+)")),
+        ("Toastify JS", re.compile(r"Toastify js ([0-9]+\.[0-9]+\.[0-9]+)", re.I)),
+    ]
+    seen: set[tuple[str, str]] = set()
+    for path in files:
+        if path.suffix.lower() not in {".js", ".css"}:
+            continue
+        if "vendor" in path.relative_to(root).parts:
+            continue
+        try:
+            head = read_text(path)[:8192]
+        except OSError:
+            continue
+        rel = str(path.relative_to(root))
+        for name, pattern in patterns:
+            match = pattern.search(head)
+            if not match:
+                continue
+            version = match.group(1)
+            if (name, version) in seen:
+                continue
+            seen.add((name, version))
+            findings.append(
+                Finding(
+                    "NOTE",
+                    "LIB-VERSION",
+                    rel,
+                    f"Detected {name} {version} in a bundled asset.",
+                    "Compare with the latest stable release on npm or upstream; outdated bundled libraries are a pre-review red finding. Update files, license text, version table, and source URL together.",
+                )
+            )
     return findings
 
 

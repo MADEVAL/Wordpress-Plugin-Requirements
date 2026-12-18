@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Plain Markdown plus optional Python 3.9+ scripts with no third-party dependencies. Optional: WP-CLI with Plugin Check for a live audit, and Subversion for a release."
 metadata:
   author: Yevhen Leonidov
-  version: "0.3.0"
+  version: "0.4.0"
   languages: [en, ru]
   modes: 4
   guidelines: 18
@@ -20,7 +20,7 @@ This skill is a gate. It audits a plugin against the requirements, prepares the 
 
 The skill is not legal advice and cannot promise approval. WordPress.org may change the rules, reject a plugin for a reason that is not listed, or patch a plugin for public safety.
 
-Core sources, checked 2026-12-11:
+Core sources, checked 2026-12-18:
 
 - [Add your plugin](https://wordpress.org/plugins/developers/add/)
 - [Using the WordPress.org MCP Server](https://developer.wordpress.org/plugins/wordpress-org/using-the-mcp-server/)
@@ -84,7 +84,7 @@ Audit the release artifact, not the source tree. A clean repository is not evide
 
 1. **Scope.** Name the plugin, slug, version, release zip, PHP and WordPress minimums, and free versus paid code paths. If the zip is missing, say so and audit the tree with that limit stated.
 2. **Run the nine-step audit** in `references/audit.md`: map, zip inspection, static surface, external calls, personal data, money and locks, privileged actions, runtime checks, report.
-3. **Check every guideline.** Walk G1-G18 in `references/guidelines.md`. A skipped guideline is `not_checked`, never "passes".
+3. **Check every guideline.** Walk G1-G18 in `references/guidelines.md`. A skipped guideline is `not_checked`, never "passes". Cover the common automated pre-review feedback in `references/review.md`: scoped admin notices and opt-in dashboard widgets (G11), nonce plus capability on every request handler, prefixed stored data and transients, live declared URLs, current bundled library versions, and no bundled translation files.
 4. **Trace claims.** Every number, "compliant", "secure", "fastest", or "no data leaves the server" is a finding until it is provable. Use the rewrite rules in `references/audit.md`.
 5. **Run the tools.** Start with `python scripts/preflight.py <zip> --slug <slug> --wp-version <current>` (or `--online`). Then run Plugin Check with the WordPress.org gate flags from `references/review.md` when WP-CLI is available; any `ERROR` blocks the upload. Run `python scripts/svn_check.py <svn-checkout> --slug <slug>` for a live plugin. Confirm each script finding at the cited line before reporting it. Record every command and result.
 6. **Report** in the Output Contract format.
@@ -122,7 +122,7 @@ The package ships `scripts/` with Python 3.9+ and no third-party dependencies. T
 |---|---|
 | `python scripts/preflight.py <source> --slug <slug> --prefix <prefix> --wp-version <current>` | Run the relevant checks on a plugin, zip, or SVN checkout |
 | `python scripts/readme_check.py readme.txt --plugin-version <version> --online` | Local readme rules, Plugin Check readme rules, and the official validator |
-| `python scripts/plugin_scan.py <zip-or-dir> --slug <slug> --prefix <prefix>` | Upload-gate header rules, trademarks, reserved slugs, file types, static patterns, REST permissions, blocks, prefixes, external hosts |
+| `python scripts/plugin_scan.py <zip-or-dir> --slug <slug> --prefix <prefix>` | Upload-gate header rules, trademarks, reserved slugs, file types, static patterns, REST permissions, blocks, prefix and stored-data checks, bundled translation and library version notes, WordPress.org URL slug mismatches, admin notice and dashboard hooks, external hosts |
 | `python scripts/svn_check.py <svn-checkout> --slug <slug>` | `trunk/`, `tags/`, tag `Version` against tag name, missing stable tag, asset names and dimensions |
 
 Use `--json` for machine-readable output and `--strict` to fail on `FIX`. A clean script run is not a pass; Plugin Check and a clean WordPress install remain required. Usage and limits are in `scripts/README.md`.

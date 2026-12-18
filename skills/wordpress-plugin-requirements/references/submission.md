@@ -1,6 +1,6 @@
 # Submission
 
-Everything the directory reads before it reads the code: the submission queue, the slug, the plugin header, `readme.txt`, the SVN layout, and the assets. Checked 2026-12-11.
+Everything the directory reads before it reads the code: the submission queue, the slug, the plugin header, `readme.txt`, the SVN layout, and the assets. Checked 2026-12-18.
 
 ## Submission Mechanics
 
@@ -174,11 +174,22 @@ Rules:
 - `Requires at least` and `Requires PHP` must be honest. Since WordPress 5.8 they are read from the PHP header, not the readme.
 - `License` and `License URI` must match the readme.
 - `Text Domain` must equal the slug, lowercase, dashes not underscores.
-- `Domain Path` points to the translation folder, usually `/languages`; omit it when there are no translations.
+- `Domain Path` points to the translation folder, usually `/languages`; omit it when there are no translations. For WordPress.org plugins, omit it and do not ship a language folder when translations come from translate.wordpress.org.
+- Every URL in the header, readme, license docs, and library source list must return HTTP 200. Check the plugin URI, author URI, docs link, support link, and review link before submission.
+- Support and review links must use the plugin's own slug: `https://wordpress.org/support/plugin/<slug>/` and `https://wordpress.org/plugins/<slug>/`. Template-copied links for another plugin are a review finding.
 - `Network: true` only for network-only plugins.
 - `Update URI` is only for plugins hosted outside WordPress.org. Remove it before submitting. Plugin Check (`plugin_header_fields`) treats any other value as an error.
 - `Requires Plugins` uses WordPress.org slugs, not file paths. Commas inside a slug are not supported.
 - Do not put plugin metadata headers in add-on entrypoints.
+
+## Bundled Libraries and Translation Files
+
+- Record every bundled library with its version, local license file, and source URL in a shipped license document. Example: `licenses/README.md` plus per-library license files.
+- Check library versions against the latest stable npm or upstream release before submission. An out-of-date library is a pre-review finding even when the plugin passes Plugin Check.
+- Every library source URL, repository URL, font source URL, and license URL in the package must return HTTP 200. Replace dead sources with a working upstream or mirror URL.
+- Do not ship `.po`, `.mo`, `.pot`, or `.l10n.php` files in the WordPress.org package; translations are managed through translate.wordpress.org. Keep the `Text Domain` equal to the slug and make every gettext call literal.
+- Do not call `load_plugin_textdomain()` and do not set `Domain Path` when no language folder ships.
+- Update readme and changelog wording when removing bundled translations; do not claim bundled languages that are not in the package.
 
 ## readme.txt Contract
 
@@ -225,6 +236,8 @@ Rules:
 - Plugin Check errors on boilerplate text: `tag1`, `Here is a short description of the plugin.`, and similar template lines.
 - Plugin Check errors on placeholder contributors such as `username`, `your-username`, `yourname`, or `your-wordpress-org-username`. `wordpressdotorg` alone is a warning: it is the account used for community transfers, not an author.
 - `Donate link` must be a working URL on a real domain, not `example.com`.
+- Every URL in `readme.txt` and any linked license or source document must return HTTP 200; a dead GitHub repository or source URL is reported as an invalid URL.
+- Do not list bundled translation files as a feature in the readme when they are removed; say the plugin is translation-ready for WordPress.org language packs.
 - `License` must be a GPL-compatible identifier. The validator reports an invalid license as an error.
 - `Tested up to` must be the current major WordPress version. For a new submission, Plugin Check reports a lower value as an error and the upload fails. For an approved plugin it is a warning, but the plugin drops out of search. A value above the next major (current + 0.1) is also an error.
 - Do not link to filtered five-star reviews (`/reviews/?filter=5`). Plugin Check reports it as an error.

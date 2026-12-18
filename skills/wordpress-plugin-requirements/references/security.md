@@ -1,6 +1,6 @@
 # Security, Compatibility, i18n, Privacy
 
-The code-level requirements: what the reviewer and the automated scan look for, what must be escaped, prefixed, translated, and disclosed. Checked 2026-12-11.
+The code-level requirements: what the reviewer and the automated scan look for, what must be escaped, prefixed, translated, and disclosed. Checked 2026-12-18.
 
 ## Input
 
@@ -27,6 +27,12 @@ if (
 - Capability checks are separate from nonces. `is_admin()` is not authentication.
 - Use `current_user_can()` for every privileged action.
 - AJAX handlers: check nonce and capability, or deliberately support unauthenticated flows with a documented contract.
+- Inventory every request boundary before submission: `admin_post_*`, `admin_post_nopriv_*`, `wp_ajax_*`, `wp_ajax_nopriv_*`, REST routes, `save_post`, `save_term`, option updates, and bulk actions. For each one that reads `$_GET`, `$_POST`, or `$_REQUEST` and changes data, verify the nonce and the capability; check the capability first or after the nonce consistently.
+- WordPress REST cookie authentication requires the `X-WP-Nonce` header; `permission_callback` must still use `current_user_can()`. Application passwords bypass cookie nonces, so never rely on a nonce as the only permission check.
+- A meta box or term save handler is also a request boundary: check its nonce, then `current_user_can( 'edit_post', $post_id )` or the term capability.
+- A bulk action inherits core's list-table nonce, but the handler must still check the capability per item before writing data.
+- Read-only `$_GET` routing, tab selection, and list filters do not modify data; keep them sanitized and add a narrow `NonceVerification` ignore with the reason. Any `$_GET` action that writes data needs a nonce or a REST nonce.
+- Never save raw request data. Sanitize each field with the most specific sanitizer before storage.
 
 ## Output
 
@@ -126,7 +132,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 - Prefix everything global with a unique 4-5+ letter prefix. Five is better.
 - Choose a prefix unique to the plugin, not a common English word.
-- Prefix functions, classes, interfaces, traits, namespaces, global variables, options, transients, and defines.
+- Prefix functions, classes, interfaces, traits, namespaces, global variables, options, transients, post/term/user meta, cron hooks, capabilities, REST namespaces, script and style handles, menu slugs, table names, and defines.
+- The prefix must be at least 4 characters, unique to the plugin, and separated by `_` or `-`. Avoid short generic prefixes such as `bb_`, `wp_`, `my_`, or a two-letter prefix in stored data; automated review reports the detected prefix from `set_transient()` and `update_option()` calls and flags collisions.
+- Dynamic stored keys must be composed from a prefixed literal, for example `'llmsbb_rl_' . md5( $key )`. A bare variable in `set_transient( $key, ... )` hides the prefix from the automated checker.
 - Do not use `__`, `wp_`, `WordPress`, or `_` as prefixes.
 - For a WooCommerce extension, do not use `Woo` or `WooCommerce` as your prefix; choose your own.
 - Do not wrap every own function in `function_exists()` as a collision strategy. Reserve it for shared libraries.
@@ -137,6 +145,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 - `is_admin()` is not a capability check.
 - Do not bundle libraries already in core.
 - Third-party libraries must be stable, maintained, and current.
+- Automated pre-review checks the versions of bundled libraries and warns when one is out of date, for example Chart.js `4.5.0` when `4.6.x` is current. Check every bundled JS or CSS library against the latest stable npm registry or upstream release before submission; do not use beta or RC builds.
+- Record the version, license, local license file, and live source URL for every bundled library in the shipped license docs. Update the library files, license text, version table, and any combined bundle in the same change, then re-test the admin UI.
+- Check that every declared URL works: plugin header URIs, readme links, library source URLs, font and icon license source URLs, support and review links, and docs links. A 404 source URL such as a GitHub repository link is reported by review. Support and review URLs must use the plugin's own slug.
 - Beta or alpha libraries only with a documented technical reason.
 - Do not use unmaintained libraries. Reviewers name TimThumb, MVC2, CSS Tidy, Titan Framework, and abandoned Magnific Popup forks.
 - Do not bundle a theme or another plugin, and do not install them from your plugin.
@@ -157,6 +168,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 - The text domain must equal the plugin slug: lowercase, dashes, no underscores, no spaces.
 - The `Text Domain` header is optional since WordPress 4.6 when it equals the slug. `Domain Path` can be omitted when translations come from translate.wordpress.org.
+- WordPress.org manages translations through translate.wordpress.org and sends a yellow review note when translation files are included in the plugin package. Remove `.po`, `.mo`, `.pot`, and `.l10n.php` files from the shipped zip; keep the text domain equal to the slug and every gettext call literal.
+- Do not call `load_plugin_textdomain()` in a WordPress.org plugin and omit `Domain Path` when no bundled language folder ships. Plugin Check reports the call as discouraged. Update readme and changelog wording so it does not promise bundled languages that are no longer shipped.
 - Pass the text domain to every translation call. A call without a domain falls into `default` and is never translated.
 - Use literal strings for text, context, and domain. Never variables or constants.
 - Use `__()`, `_e()`, `_x()`, `_n()`, `_nx()`, and the no-op variants correctly.
@@ -170,7 +183,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 - Escape all translated output with the matching escaper.
 - Use `esc_html__`, `esc_attr__`, `esc_html_e`, `esc_attr_e` in HTML contexts.
 - Use `number_format_i18n()` and `date_i18n()` for numbers and dates.
-- `load_plugin_textdomain()` is optional for WordPress.org plugins since 4.6; language packs are preferred. Plugin Check may warn if it is present.
 - JavaScript translations must use the WordPress i18n package and enqueued script data.
 
 ## Privacy and External Services

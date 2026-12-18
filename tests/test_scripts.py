@@ -96,6 +96,18 @@ class ReadmeCheckTests(unittest.TestCase):
 
 
 class PluginScanTests(unittest.TestCase):
+    def test_stored_data_prefix_and_short_prefix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plugin = write_plugin(Path(directory))
+            (plugin / "data.php").write_text(
+                "<?php\nset_transient( 'wrong_key', 1, 60 );\nupdate_post_meta( 1, '_wrong_meta', 'x' );\n",
+                encoding="utf-8",
+            )
+            result = run("plugin_scan.py", str(plugin), "--slug", "demo-plugin", "--prefix", "demo")
+            self.assertIn("PREFIX-DATA", result.stdout)
+            short = run("plugin_scan.py", str(plugin), "--slug", "demo-plugin", "--prefix", "bb")
+            self.assertIn("PREFIX-SHORT", short.stdout)
+
     def test_header_restricted_name(self):
         with tempfile.TemporaryDirectory() as directory:
             plugin = write_plugin(Path(directory), name="Demo Plugin")

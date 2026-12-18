@@ -1,6 +1,6 @@
 # WordPress Plugin Requirements
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue)](CHANGELOG.md)
 
 \[ **English** | [Русский](README.ru.md) \]
 
@@ -10,7 +10,7 @@ The WordPress.org Plugin Directory is a gate, not a formality. The reviewer read
 
 This skill is a structured review gate for an AI agent. **Skill class:** orchestrator - a routing file plus seven on-demand references and a small Python preflight toolkit. It audits a release artifact against the 18 Detailed Plugin Guidelines, validates `readme.txt`, drafts the files a reviewer reads first, plans an SVN release that survives the automated security review, and covers the directory operations after approval: roles, ownership, transfers, adoption, closure, alerts, support, search, security reports, and the Block Directory.
 
-The rules are summarized from public WordPress.org documentation, checked on 2026-12-04.
+The rules are summarized from public WordPress.org documentation and pre-review feedback, checked on 2026-12-18.
 
 ## What it does
 
@@ -38,6 +38,7 @@ The verdict is `READY`, `READY WITH FIXES`, or `NOT READY`. The skill never says
 - Remote code, third-party update servers, admin iframes, CDN assets.
 - Bundled core libraries, unmaintained vendor code, minified assets with no source.
 - Missing `ABSPATH` guards, unprepared SQL, unescaped output, missing nonces.
+- Pre-review email patterns: site-wide `admin_notices` and default-on dashboard widgets (G11), missing capability checks on AJAX, REST, meta, or option handlers, short or unprefixed stored data and transients, wrong-slug WordPress.org URLs and dead source URLs, outdated bundled libraries, and bundled `.po`/`.mo` translation files.
 - README, header, slug, version, and SVN mismatches.
 - A display name with `WordPress` or `Plugin`, a readme over 10,000 bytes, or a tag readme that points at the wrong version.
 - Legal-compliance claims and unverifiable superlatives.

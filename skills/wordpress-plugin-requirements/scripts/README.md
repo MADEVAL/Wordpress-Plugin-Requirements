@@ -34,7 +34,7 @@ Use `--json` for machine-readable output and `--strict` to exit non-zero when a 
 | Script | Main checks |
 |---|---|
 | `readme_check.py` | Header fields, plugin name restricted terms and trademarks, tags (including ignored `plugin`/`wordpress`), Stable tag, version sync, license identifier and sync, short description, sections and word limits, changelog, upgrade notice per version, size, claims, URL shorteners, English check, template text, placeholder contributors, donate link, `Tested up to` against the current release, screenshots, optional official validator. |
-| `plugin_scan.py` | Upload-gate header fields (Name, Description, Version digits only, License GPL-compatible, URIs distinct and not placeholders, no `Update URI`), header formats, slug length, reserved slugs, the Plugin Check trademark list, text domain, readme presence, license file, zip layout and size, Plugin Check file-type rules (VCS, AI-tool and hidden folders, refused and application file types, bad names, case duplicates, core libraries, root Markdown), ABSPATH guards, uninstall guard and callback, prefixes, 75 static patterns (every match reported, capped at 20 per rule and file), REST `permission_callback`, `block.json`, external and offloaded hosts, image dimensions. |
+| `plugin_scan.py` | Upload-gate header fields (Name, Description, Version digits only, License GPL-compatible, URIs distinct and not placeholders, no `Update URI`), header formats, slug length, reserved slugs, the Plugin Check trademark list, text domain, readme presence, license file, zip layout and size, Plugin Check file-type rules (VCS, AI-tool and hidden folders, refused and application file types, bad names, case duplicates, core libraries, root Markdown), ABSPATH guards, uninstall guard and callback, global and stored-data prefixes (short prefixes, options, transients, meta), bundled translation files, admin notice and dashboard widget hooks for G11 review, WordPress.org URL slug mismatches, detected bundled library versions for a freshness check, static patterns (every match reported, capped at 20 per rule and file), REST `permission_callback`, `block.json`, external and offloaded hosts, image dimensions. |
 | `svn_check.py` | `trunk/`, `tags/`, `assets/` layout, main file placement, Stable tag and Version sync, missing stable tag folder, tag `Version` against tag name, numeric tags, tag readmes, asset file names, banner and icon dimensions, screenshot names and counts, preview blueprint. |
 | `preflight.py` | Runs the relevant checks for a plugin directory, release zip (extracted safely to a temporary folder), or SVN checkout and merges the findings. |
 
@@ -42,6 +42,8 @@ Use `--json` for machine-readable output and `--strict` to exit non-zero when a 
 
 - Static checks are heuristic. A clean run is not a security proof.
 - Escaping, nonce coverage, and SQL preparation need token-level analysis. The scripts flag the obvious cases; Plugin Check and a manual pass cover the rest.
+- Declared URL status and latest library versions are checked offline as notes and slug mismatches; verify every URL returns HTTP 200 and compare library versions with the npm registry or upstream release manually or in the audit.
+- `PREFIX-DATA` sees literal keys only; dynamic transient or option keys must contain a prefixed literal.
 - Every reported match should be read at the cited line: patterns can also hit strings and comments.
 - Files over 2 MB are skipped with a `SCAN-SKIPPED` note. Minified files are only scanned for obfuscation, localhost, ads, and CDN rules.
 

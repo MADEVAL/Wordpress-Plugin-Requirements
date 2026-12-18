@@ -90,6 +90,9 @@ PHP_VIOLATIONS = {
     "PHP-ADS": "echo '<ins class=\"adsbygoogle\"></ins>';",
     "PHP-IFRAME": "echo '<iframe src=\"x\"></iframe>';",
     "PHP-SHORT-TAG": "?><? echo 1; ?><?php",
+    "PHP-ADMIN-NOTICE-SCOPE": "add_action( 'admin_notices', 'demo_notice' );",
+    "PHP-ADMIN-DASHBOARD-WIDGET": "wp_add_dashboard_widget( 'demo_widget', 'Demo', 'demo_render' );",
+    "URL-SLUG-MISMATCH": "$support = 'https://wordpress.org/support/plugin/other-plugin/';",
 }
 
 
@@ -156,6 +159,10 @@ def write_bad_plugin(root: Path) -> Path:
     (plugin / ".env").write_text("SECRET=x\n", encoding="utf-8")
     (plugin / "js").mkdir()
     (plugin / "js" / "jquery.min.js").write_text("/*! jQuery */\n", encoding="utf-8")
+    (plugin / "js" / "chart.umd.js").write_text("/*! Chart.js v4.0.0 */\nwindow.Chart = {};\n", encoding="utf-8")
+    (plugin / "languages").mkdir()
+    (plugin / "languages" / "demo-ru_RU.po").write_text("msgid \"Demo\"\nmsgstr \"Демо\"\n", encoding="utf-8")
+    (plugin / "languages" / "demo-ru_RU.mo").write_bytes(b"\\xde\\x12\\x04\\x95")
     (plugin / ".git").mkdir()
     (plugin / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
     (plugin / ".claude").mkdir()
@@ -205,6 +212,8 @@ EXPECTED_PLUGIN_RULES = set(PHP_VIOLATIONS) | {
     "BLOCK-API-VERSION",
     "BLOCK-NAMESPACE",
     "BLOCK-DIRECTORY",
+    "I18N-BUNDLED-FILES",
+    "LIB-VERSION",
 }
 
 EXPECTED_README_RULES = {

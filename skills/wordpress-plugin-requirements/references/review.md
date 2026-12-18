@@ -1,6 +1,6 @@
 # Review
 
-What happens around the code: admin behavior, monetization, block plugins, the automated security review, Plugin Check, and the review lifecycle. Checked 2026-12-11.
+What happens around the code: admin behavior, monetization, block plugins, the automated security review, Plugin Check, and the review lifecycle. Checked 2026-12-18.
 
 ## Admin, Monetization, and User Experience
 
@@ -8,7 +8,11 @@ What happens around the code: admin behavior, monetization, block plugins, the a
 - No undismissable notices.
 - No fake urgency, fake scarcity, or misleading upsell.
 - No blocking the admin until a review or upgrade is done.
-- No hijacking the dashboard with ads.
+- No hijacking the dashboard with ads, promo banners, or default-on widgets.
+- Scope `admin_notices` callbacks to the plugin's own admin screens. A callback rendering on every wp-admin screen is a Guideline 11 review trigger even when the message is operational and dismissible.
+- Check the capability before rendering an admin notice. Make notices dismissible per user and resolve them automatically when the cause is fixed.
+- Dashboard widgets must be opt-in and off by default, user-controlled, informational, and non-promotional. Do not add widgets that promote a paid version or review.
+- Limit upgrade prompts, review requests, and alerts to the plugin screens and use moderation. Never show them site-wide.
 - No changing other plugins' activation state.
 - No update checker or update interference.
 - No trial timers or locked features.
@@ -18,6 +22,18 @@ What happens around the code: admin behavior, monetization, block plugins, the a
 - Do not claim legal compliance. Say "helps", "assists", "supports compliance work". No plugin can guarantee 100% compliance.
 - Do not use unverifiable superlatives: "99% of attacks", "largest", "only plugin", "fastest", "zero-day proof". Reviewers treat them as misleading or unprovable.
 - If a number is stated, it must be current, sourced, and reproducible. Product counters belong in the repository counter registry, not in marketing copy.
+
+## Common Automated Pre-Review Email Findings
+
+WordPress.org pre-review checks can email a "Have you read the guidelines and this plugin complies with them?" notice with automated signals before manual review. Treat every item as a finding and verify it on the release zip; Plugin Check does not catch all of them.
+
+- **Guideline 11: dashboard hijacking.** The email names upgrade prompts, notices, alerts, and dashboard patterns. Check for a global `admin_notices` hook, default-on `wp_add_dashboard_widget()`, promo banners, and persistent nags. Scope notices to plugin screens, make them dismissible and self-resolving, and make dashboard widgets off by default or remove them.
+- **Nonces and user permissions before requests.** The email explains nonce and capability checks for `$_GET`, `$_POST`, and `$_REQUEST`. Inventory every `admin_post_*`, `wp_ajax_*`, REST route, meta box save, term save, bulk action, and option update. Verify nonce plus `current_user_can()` before data changes. See `security.md`.
+- **Prefixes for declarations, globals, and stored data.** The email lists detected names from `set_transient()` and related calls. All options, transients, post/term/user meta, cron hooks, capabilities, REST namespaces, script handles, tables, constants, functions, and classes need a unique 4-6+ character prefix. Short prefixes like `bb_` are reported. Replace template prefixes inherited from another plugin.
+- **Invalid declared URLs.** The email reports 404 URLs from the plugin, readme, repository, font, or library source. Check every URL in headers, readme, license files, and admin links; verify HTTP 200. Support and review links must use the plugin slug.
+- **Out of date libraries.** The email names the bundled library and version, for example Chart.js `4.5.0`. Check every bundled JS/CSS library against the latest stable release (npm registry or upstream release), update files and licenses, rebuild combined bundles, and re-test. No beta or RC builds.
+- **Translation files included.** The email shows `.po`, `.mo`, and `.php` translation files from the package as a yellow finding. Remove language files and `load_plugin_textdomain()` from the WordPress.org package; translations are generated and distributed through translate.wordpress.org. Keep the text domain equal to the slug and gettext calls literal.
+- The email also says the tools are heuristic and may highlight items that are fine. Still verify and fix or document why the artifact is compliant; do not argue with the rule in the review reply.
 
 ## Block Plugin Extra Rules
 
@@ -108,6 +124,7 @@ Plugin Check is the official pre-review tool.
 - Other categories are best-practice signals, not all mandatory.
 - PCP is not a replacement for manual review and is not a guarantee of approval.
 - PCP also includes a Plugin Namer tool and an SVN Checker.
+- PCP does not flag every automated pre-review item: bundled translation files, out-of-date library versions, global admin notice scope, default-on dashboard widgets, and dead source URLs may pass Plugin Check and still appear in the pre-review email. Run the manual pass in this file and the local scripts as well.
 - Run it before submission and before major releases. Treat every error as a blocker; justify warnings or fix them.
 
 ### The WordPress.org Gate

@@ -4,7 +4,7 @@ The rules a WordPress.org plugin is reviewed against, plus the source list. Guid
 
 The list grows at the end. A new rule becomes `G19`, gets a reference entry and a test, and bumps `metadata.guidelines`; existing IDs never move.
 
-Checked 2026-12-11. Re-check before every submission.
+Checked 2026-12-18. Re-check before every submission.
 
 ## Sources
 
@@ -97,7 +97,8 @@ Fix these before submission. Each one is a `BLOCKER`.
 - HEREDOC or NOWDOC in plugin code.
 - PHP short tags or alternative PHP tags.
 - Global `ini_set()`, `error_reporting()`, or `date_default_timezone_set()`.
-- Unprefixed global functions, classes, namespaces, options, transients, or defines with generic names.
+- Unprefixed global functions, classes, namespaces, options, transients, post/term/user meta, cron hooks, capabilities, REST namespaces, script handles, tables, or defines with generic names.
+- Short or generic prefixes such as `bb_`, `wp_`, or a two-letter prefix in stored data; automated review reports the detected prefix from `set_transient()`/`update_option()` and flags collisions.
 - `__`, `wp_`, `WordPress`, or `_` as a stand-alone plugin prefix.
 - `function_exists()` or `class_exists()` wrappers around every own function or class as a collision strategy.
 - Main plugin file not named after the slug, or placed in a subfolder of `trunk/`.
@@ -108,7 +109,7 @@ Fix these before submission. Each one is a `BLOCKER`.
 - Readme that fails the WordPress.org validator, or a readme larger than 10,000 bytes that may fail to parse.
 - More than 5 readme tags, competitor tags, or affiliate links without disclosure.
 - Default-on "Powered by" or credit links in the front end.
-- Undismissable site-wide admin notices, dashboard hijacking, or nagware.
+- Undismissable site-wide admin notices, site-wide notices outside the plugin screens, default-on dashboard widgets, dashboard hijacking, or nagware.
 - Trialware, sandbox-only API access presented as a plugin, or features disabled after a quota.
 - Premium code shipped in the free plugin but locked by a license gate. Move it to a separate add-on plugin outside WordPress.org.
 - Modifying `wp-config.php`, `.htaccess`, or core files without explicit user action, backup, and rollback.
@@ -243,6 +244,11 @@ The readme is the first artifact the reviewer reads and the one automated gate t
 ## G11. Do Not Hijack wp-admin
 
 - Notices, alerts, and upgrade prompts must be limited and contextual.
+- Automated pre-review can send a Guideline 11 warning when it detects a pattern of dashboard hijacking, upgrade prompts, or broad notices, even when the plugin is otherwise compliant.
+- Hook `admin_notices` only to render on the plugin's own admin screens. A callback that renders on every wp-admin screen for administrators is a common trigger, even for operational warnings.
+- Check the capability, make every notice dismissible, and resolve it automatically when the cause is fixed. The notice must say how to resolve it.
+- Default-on dashboard widgets, promo banners, upgrade nags, persistent review requests, and notices that cannot be dismissed are high-risk patterns.
+- A dashboard widget must be opt-in and off by default, user-controlled, informational, and non-promotional.
 - Site-wide notices and dashboard widgets must be dismissible or self-dismiss when resolved.
 - Errors must explain how to resolve them and disappear when fixed.
 - Ads in `wp-admin` are discouraged.
@@ -265,6 +271,8 @@ The readme is the first artifact the reviewer reads and the one automated gate t
 
 - Do not bundle libraries already in WordPress.
 - Use the core versions of jQuery, Atom Lib, SimplePie, PHPMailer, PHPass, and peers.
+- Third-party libraries must be stable, maintained, and current. Automated pre-review flags out-of-date bundled libraries (for example Chart.js) with a red warning. Compare every bundled version with the latest stable release on npm or the upstream repository before submission; no beta or RC builds.
+- Update the bundled minified and readable files, license text, version, and source URL in the same change. Rebuild combined bundles through the upstream builder or documented build and re-test the admin UI.
 - Bundle only add-ons not present in core.
 - Do not ship all of jQuery UI for one widget.
 - If built-in jQuery fails, it is usually a `noConflict` issue, not a reason to bundle.
@@ -318,6 +326,17 @@ The readme is the first artifact the reviewer reads and the one automated gate t
 - WordPress.org may patch a plugin without consent for public safety.
 - Plugin data, including reviews and code, may not be restored after removal.
 - Repeat violations can remove all of the author's plugins and ban the developer.
+
+## Bundled Libraries, URLs, and Translations
+
+Common items from the automated pre-review email:
+
+- **Bundled library versions.** WordPress review checks third-party libraries against current stable releases. An old header such as `Chart.js v4.5.0` is reported even when the rest of the plugin passes Plugin Check. Record each library version, license, and source in the shipped license docs and update it before submission. Do not use beta releases.
+- **Declared URLs.** Every URL declared in the plugin header, `readme.txt`, license or source documentation, bundled-library license files, admin links, and docs/support/review URLs must resolve with HTTP 200. A 404 GitHub repository URL or dead icon source URL is reported as an invalid URL. Source URLs for fonts and icons count.
+- **WordPress.org support and review links.** They must use the plugin's own slug: `https://wordpress.org/support/plugin/<slug>/` and `https://wordpress.org/plugins/<slug>/`. Template-copied URLs for another plugin are a common bug. Re-check them when cloning a plugin template.
+- **Translation files included.** WordPress.org asks plugins not to ship `.po`, `.mo`, `.pot`, or `.l10n.php` files and manages translations through translate.wordpress.org. Keep the `Text Domain` equal to the slug and all gettext calls literal, remove bundled language files, omit `Domain Path` when no language folder ships, and remove `load_plugin_textdomain()` from the WordPress.org package. Bundled translations show as a yellow review finding.
+- **Nonces and permissions.** Every `admin_post_*`, `wp_ajax_*`, REST route, meta box save, and option update that reads `$_GET`, `$_POST`, or `$_REQUEST` must verify a nonce and check the capability before changing data. Read-only screen routing from `$_GET` is an explicit exception with a reason. See `references/security.md`.
+- **Stored-data prefixes.** Prefix options, transients, post/term/user meta, cron hooks, capabilities, REST namespaces, script handles, tables, and constants with a unique 4-6+ character prefix. Automated review reports the prefix found in `set_transient()` and `update_option()` calls; a short prefix such as `bb_` can collide and is a finding.
 
 ## Other Directory Rules
 

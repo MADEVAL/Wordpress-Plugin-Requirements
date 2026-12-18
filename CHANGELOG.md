@@ -2,10 +2,14 @@
 
 All notable changes to WordPress Plugin Requirements are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-18
 
 ### Added
 
+- Pre-review email nuances: G11 scoped admin notices and opt-in/default-off dashboard widgets, request-boundary nonce and capability inventory, stored-data and transient prefixes, live declared URLs and slug-specific WordPress.org links, current stable bundled library versions, and removal of bundled translation files.
+- `plugin_scan.py` rules and notes for bundled translation files (`I18N-BUNDLED-FILES`), short and stored-data prefixes (`PREFIX-SHORT`, `PREFIX-DATA`), wrong-slug WordPress.org URLs (`URL-SLUG-MISMATCH`), detected library versions (`LIB-VERSION`), and admin notice/dashboard widget hooks (`PHP-ADMIN-NOTICE-SCOPE`, `PHP-ADMIN-DASHBOARD-WIDGET`); `load_plugin_textdomain()` is now a FIX.
+- Eval cases E-36 to E-41 and R-13 for the automated pre-review email patterns.
+- Coverage tests for the new scanner rules and a script test for stored-data and short prefixes.
 - Upload-gate rules from the WordPress.org upload handler: 2FA, working email, required `Description`/`Version`/`License`, digits-only `Version`, distinct `Plugin URI` and `Author URI`, slug length, reserved slugs, refused file types.
 - The exact Plugin Check command the upload form runs, the `ERROR` versus `ERROR_LOW_SEVERITY` verdict, and a map from every `plugin_repo` check to the local rule IDs.
 - The Plugin Check trademark list, reserved slugs, discouraged domains, offloading hosts, URL shorteners, core library files, and placeholder contributors as shared constants.

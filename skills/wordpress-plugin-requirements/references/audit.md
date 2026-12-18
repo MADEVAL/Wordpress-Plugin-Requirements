@@ -1,6 +1,6 @@
 # Audit
 
-The procedure for an existing plugin, the legal-claim rewrite rules, and the final pre-submit checklist. Checked 2026-12-11.
+The procedure for an existing plugin, the legal-claim rewrite rules, and the final pre-submit checklist. Checked 2026-12-18.
 
 ## Nine-Step Audit
 
@@ -21,6 +21,11 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - headers, readme, license, assets, SVN layout;
    - all 18 guidelines and the Common Issues list;
    - i18n, prefixes, direct access, PHP and WordPress minimums;
+   - admin notices scoped to plugin screens, capability checked, dismissible, self-resolving; dashboard widgets opt-in and off by default; no upgrade or promo prompts (G11);
+   - every request boundary listed with nonce and capability checks; prefixes on options, transients, meta, hooks, capabilities, namespaces, handles, tables, and defines;
+   - every declared URL in headers, readme, licenses, and library source docs checked for HTTP 200; WordPress.org support and review links use the plugin slug;
+   - bundled library versions compared with current stable releases; licenses, local license files, and source URLs recorded; no beta or RC;
+   - no bundled `.po`, `.mo`, `.pot`, or `.l10n.php` files and no `load_plugin_textdomain()` in the WordPress.org package; text domain equals slug;
    - display name for `WordPress` and `Plugin`; the readme validator treats both as fatal;
    - `readme.txt` size, `Stable tag`, tag readme, and `Requires at least`/`Requires PHP` in the PHP header;
    - Release Confirmation state and whether tagged readmes are immutable;
@@ -37,7 +42,9 @@ Run in this order. Audit the release artifact, not the source tree. A clean repo
    - trial timers, license gates, quota limits, premium code in the free package, upsell notices, third-party update servers;
    - the free plugin must work without payment for all shipped code.
 7. **Trace privileged actions.**
+   - inventory `admin_post_*`, `wp_ajax_*`, REST routes, meta box and term saves, bulk actions, and option updates; each write needs a nonce and capability; read-only `$_GET` routing is documented;
    - nonces, capabilities, SQL preparation, uploads, file writes, option updates, AJAX and REST permissions;
+   - stored data and transients use the plugin prefix; dynamic transient keys include a prefixed literal;
    - core-file writes (`wp-config.php`, `.htaccess`) need explicit user action, warning, failure handling, backup, and restore.
 8. **Run runtime checks.**
    - activate, deactivate, uninstall;
@@ -133,6 +140,13 @@ Run Plugin Check on the release zip before submission. A clean source tree is no
 - [ ] No unverifiable claims and no legal-compliance claims.
 - [ ] No third-party update checker, CDN assets, admin iframes, or remote code.
 - [ ] No default-on credits, undismissable notices, or dashboard hijacking.
+- [ ] `admin_notices` renders only on plugin screens, checks capability, is dismissible, and self-resolves; no site-wide upgrade, review, or promo prompts.
+- [ ] Dashboard widgets are opt-in and off by default, informational, and non-promotional.
+- [ ] Every request handler (admin_post, wp_ajax, REST, meta/term save, bulk) checks nonce and capability; read-only `$_GET` exceptions are documented.
+- [ ] Options, transients, meta, cron hooks, capabilities, REST namespaces, script handles, tables, and defines use a unique 4-6+ character prefix; no short `bb_` or `wp_` prefix.
+- [ ] Every declared URL (header, readme, license, source docs, admin links) returns HTTP 200; support and review URLs use the plugin slug.
+- [ ] Bundled libraries are current stable releases, not beta or RC; versions, licenses, and source URLs are documented; combined bundles are rebuilt and tested.
+- [ ] No bundled `.po`, `.mo`, `.pot`, or `.l10n.php` files; no `load_plugin_textdomain()`; no `Domain Path` without a shipped language folder.
 - [ ] The display name does not contain `WordPress` or `Plugin`, and the slug does not start with a trademark.
 - [ ] The plugin has a meaningful purpose and does not clone core or an existing plugin without differentiation.
 - [ ] No arbitrary code insertion or execution feature; HTML output is escaped and handled safely.
