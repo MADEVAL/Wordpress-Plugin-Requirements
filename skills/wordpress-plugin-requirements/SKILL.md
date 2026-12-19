@@ -1,6 +1,6 @@
 ---
 name: wordpress-plugin-requirements
-description: "Audits WordPress plugins against the WordPress.org Plugin Directory requirements, prepares them for submission, and maintains approved plugins. Use when preparing a plugin for WordPress.org, checking whether an existing plugin would pass review, writing plugin headers or readme.txt, validating readme.txt, planning an SVN release and assets, fixing a review email, or handling ownership, transfers, adoption, closure, alerts, support forums, or Block Directory listing. Do NOT use for Theme Directory rules, general plugin development and debugging, WordPress security incident response (use wordpress-security-ops), performance or SEO work, or legal advice; hand code fixes to a development workflow and legal questions to a qualified lawyer."
+description: "Audits WordPress plugins against the WordPress.org Plugin Directory requirements, prepares them for submission, and maintains approved plugins. Use when preparing a plugin for WordPress.org, checking whether an existing plugin would pass review, writing plugin headers or readme.txt, validating readme.txt, planning an SVN release and assets, fixing a review email, or handling ownership, transfers, adoption, closure, alerts, support forums, or Block Directory listing. Do NOT use for Theme Directory rules, general plugin development and debugging, WordPress security incident response, performance or SEO work, or legal advice; hand code fixes to a development workflow and legal questions to a qualified lawyer."
 license: MIT
 compatibility: "Plain Markdown plus optional Python 3.9+ scripts with no third-party dependencies. Optional: WP-CLI with Plugin Check for a live audit, and Subversion for a release."
 metadata:
@@ -49,7 +49,7 @@ Re-check the full source list in `references/guidelines.md` before every submiss
 |---|---|
 | Theme Directory review, theme headers, theme assets | The Theme Review requirements; this skill covers plugins only |
 | Write, refactor, or debug plugin code | A development workflow; this skill returns findings and exact fixes, not patches |
-| WordPress site hacked, redirects, spam, malware | `wordpress-security-ops`; this skill reviews a plugin, not a site |
+| WordPress site hacked, redirects, spam, malware | Out of scope: an incident response workflow; this skill reviews a plugin, not a site |
 | Performance, caching, Core Web Vitals, SEO copy | A performance or SEO workflow |
 | Legal opinion, GDPR role analysis, contract review | A qualified lawyer or the site owner's privacy officer |
 | Guarantee that a plugin "will be approved" | Never promised here; the directory decides |

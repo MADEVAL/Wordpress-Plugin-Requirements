@@ -2,6 +2,12 @@
 
 All notable changes to WordPress Plugin Requirements are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `SKILL.md` no longer points to another skill for hacked sites; security incident response stays out of scope.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
